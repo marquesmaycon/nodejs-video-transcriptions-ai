@@ -1,0 +1,60 @@
+import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
+import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } from 'fastify-type-provider-zod';
+
+export interface ValidationErrorDetail {
+  field: string;
+  message: string;
+  code: string;
+}
+
+export interface ValidationErrorResponse {
+  error: 'VALIDATION_ERROR';
+  message: string;
+  statusCode: 400;
+  details: ValidationErrorDetail[];
+}
+
+export function errorHandler(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
+  if (hasZodFastifySchemaValidationErrors(error)) {
+    const details: ValidationErrorDetail[] = error.validation.map((issue) => ({
+      field: issue.instancePath.replace(/^\//, '').replaceAll('/', '.') || (error.validationContext ?? 'body'),
+      message: issue.message ?? 'Valor inválido.',
+      code: issue.keyword,
+    }));
+
+    const response: ValidationErrorResponse = {
+      error: 'VALIDATION_ERROR',
+      message: 'Os dados enviados na requisição são inválidos.',
+      statusCode: 400,
+      details,
+    };
+
+    return reply.code(400).send(response);
+  }
+
+  if (isResponseSerializationError(error)) {
+    request.log.error({ err: error, issues: error.cause.issues }, 'Response serialization error');
+    return reply.code(500).send({
+      error: 'INTERNAL_SERVER_ERROR',
+      message: 'Erro ao gerar a resposta.',
+      statusCode: 500,
+    });
+  }
+
+  const statusCode = error.statusCode && error.statusCode >= 400 ? error.statusCode : 500;
+
+  if (statusCode >= 500) {
+    request.log.error(error);
+    return reply.code(500).send({
+      error: 'INTERNAL_SERVER_ERROR',
+      message: 'Erro interno do servidor.',
+      statusCode: 500,
+    });
+  }
+
+  return reply.code(statusCode).send({
+    error: error.code ?? 'ERROR',
+    message: error.message,
+    statusCode,
+  });
+}
