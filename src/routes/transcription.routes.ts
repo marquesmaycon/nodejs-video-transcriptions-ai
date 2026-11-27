@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 import { nanoid } from "nanoid"
-import { transcriptions, type Transcription } from "../models/transcription.ts"
+
+import { type Transcription, transcriptions } from "../models/transcription.ts"
 import { createTranscriptionBodySchema } from "../schemas/transcription.schema.ts"
 import { extractYoutubeId } from "../utils/extract-youtube-id.ts"
 

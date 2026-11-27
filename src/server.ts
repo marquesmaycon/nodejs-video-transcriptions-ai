@@ -1,5 +1,6 @@
 import Fastify from "fastify"
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from "fastify-type-provider-zod"
+
 import { errorHandler } from "./errors/error-handler.ts"
 import { transcriptionRoutes } from "./routes/transcription.routes.ts"
 
