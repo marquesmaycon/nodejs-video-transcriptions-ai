@@ -6,8 +6,12 @@ import { createTranscriptionBodySchema } from "../schemas/transcription.schema.t
 import { extractYoutubeId } from "../utils/extract-youtube-id.ts"
 
 export const transcriptionRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.get("/api/v1/video/transcriptions", async (_request, reply) => {
+    return reply.code(200).send(transcriptions)
+  })
+
   app.post(
-    "/api/v1/video/transcription",
+    "/api/v1/video/transcriptions",
     {
       schema: {
         body: createTranscriptionBodySchema
