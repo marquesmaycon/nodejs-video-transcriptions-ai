@@ -14,6 +14,7 @@
     "env:setup": "node -e \"require('node:fs').copyFileSync('.env.example', '.env')\""
   },
   "dependencies": {
+    "drizzle-orm": "^1.0.0-rc.6",
     "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
     "nanoid": "^6.0.2",
@@ -24,6 +25,7 @@
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@types/node": "^26.6.11",
+    "drizzle-kit": "^1.0.0-rc.6",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
     "typescript": "^7.0.2"
