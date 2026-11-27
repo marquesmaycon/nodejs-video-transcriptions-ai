@@ -1,6 +1,12 @@
 import type { FastifyReply, FastifyRequest } from "fastify"
 
-import { mockUser, type User } from "../models/user.ts"
+import type { User } from "../db/schema.ts"
+
+const mockUser: User = {
+  id: "usr_mock_0001",
+  name: "Usuário Mock",
+  email: "mock.user@example.com"
+}
 
 /**
  * Resolve o usuário da requisição.

@@ -1,4 +1,5 @@
 import { pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { nanoid } from "nanoid"
 
 export const users = pgTable("users", {
   id: text().primaryKey(),
@@ -7,7 +8,9 @@ export const users = pgTable("users", {
 })
 
 export const transcriptions = pgTable("transcriptions", {
-  id: text().primaryKey(),
+  id: text()
+    .primaryKey()
+    .$defaultFn(() => nanoid()),
   content: text().notNull(),
   youtube_url: text().notNull(),
   youtube_id: text().notNull(),
@@ -17,3 +20,7 @@ export const transcriptions = pgTable("transcriptions", {
     .defaultNow()
     .$onUpdate(() => new Date())
 })
+
+export type User = typeof users.$inferSelect
+export type Transcription = typeof transcriptions.$inferSelect
+export type NewTranscription = typeof transcriptions.$inferInsert
