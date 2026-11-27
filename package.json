@@ -11,6 +11,10 @@
     "format": "biome check --write .",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
     "env:setup": "node -e \"require('node:fs').copyFileSync('.env.example', '.env')\""
   },
   "dependencies": {
