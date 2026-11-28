@@ -1,18 +1,7 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } from "fastify-type-provider-zod"
 
-export interface ValidationErrorDetail {
-  field: string
-  message: string
-  code: string
-}
-
-export interface ValidationErrorResponse {
-  error: "VALIDATION_ERROR"
-  message: string
-  statusCode: 400
-  details: ValidationErrorDetail[]
-}
+import type { ValidationErrorDetail, ValidationErrorResponse } from "../schemas/error.schema.ts"
 
 export function errorHandler(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
   if (hasZodFastifySchemaValidationErrors(error)) {

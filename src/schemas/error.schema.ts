@@ -1,0 +1,33 @@
+import { z } from "zod"
+
+export const validationErrorDetailSchema = z
+  .object({
+    field: z.string().describe("Caminho do campo inválido (ex.: `url`)."),
+    message: z.string().describe("Mensagem legível descrevendo o problema."),
+    code: z.string().describe("Código do erro de validação gerado pelo Zod (ex.: `invalid_format`).")
+  })
+  .meta({ id: "ValidationErrorDetail" })
+
+export const validationErrorResponseSchema = z
+  .object({
+    error: z.literal("VALIDATION_ERROR"),
+    message: z.string(),
+    statusCode: z.literal(400),
+    details: z.array(validationErrorDetailSchema)
+  })
+  .meta({
+    id: "ValidationErrorResponse",
+    description: "Retornado quando os dados da requisição não passam na validação."
+  })
+
+export const errorResponseSchema = z
+  .object({
+    error: z.string().describe("Código do erro (ex.: `UNAUTHORIZED`, `INTERNAL_SERVER_ERROR`)."),
+    message: z.string().describe("Mensagem legível descrevendo o erro."),
+    statusCode: z.number().int().describe("Status HTTP da resposta.")
+  })
+  .meta({ id: "ErrorResponse", description: "Formato padrão das respostas de erro da API." })
+
+export type ValidationErrorDetail = z.infer<typeof validationErrorDetailSchema>
+export type ValidationErrorResponse = z.infer<typeof validationErrorResponseSchema>
+export type ErrorResponse = z.infer<typeof errorResponseSchema>
