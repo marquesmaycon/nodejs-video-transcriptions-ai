@@ -2,6 +2,7 @@ import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } from "fastify-type-provider-zod"
 
 import type { ValidationErrorDetail, ValidationErrorResponse } from "../schemas/error.schema.ts"
+import { mapDatabaseError } from "./database-error.ts"
 
 export function errorHandler(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
   if (hasZodFastifySchemaValidationErrors(error)) {
@@ -28,6 +29,14 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
       message: "Erro ao gerar a resposta.",
       statusCode: 500
     })
+  }
+
+  const databaseError = mapDatabaseError(error)
+  if (databaseError) {
+    const { log, ...response } = databaseError
+    const level = response.statusCode >= 500 ? "error" : "warn"
+    request.log[level]({ err: error, ...log }, "Database error")
+    return reply.code(response.statusCode).send(response)
   }
 
   const statusCode = error.statusCode && error.statusCode >= 400 ? error.statusCode : 500
