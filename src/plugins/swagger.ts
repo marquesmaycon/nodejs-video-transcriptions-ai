@@ -1,5 +1,5 @@
 import fastifySwagger from "@fastify/swagger"
-import fastifySwaggerUi from "@fastify/swagger-ui"
+import scalarApiReference from "@scalar/fastify-api-reference"
 import type { FastifyInstance } from "fastify"
 import { jsonSchemaTransform, jsonSchemaTransformObject } from "fastify-type-provider-zod"
 
@@ -41,7 +41,7 @@ const pruneUnusedComponents: TransformObject = (document) => {
 }
 
 /**
- * Registra a geração do documento OpenAPI e a UI do Swagger.
+ * Registra a geração do documento OpenAPI e a referência interativa do Scalar.
  * Deve ser chamado no escopo raiz e antes das rotas, para que o `@fastify/swagger`
  * capture todas elas via hook `onRoute`.
  */
@@ -62,7 +62,8 @@ export async function registerSwagger(app: FastifyInstance) {
     transformObject: pruneUnusedComponents
   })
 
-  await app.register(fastifySwaggerUi, {
+  // Usa automaticamente o documento gerado pelo `@fastify/swagger`
+  await app.register(scalarApiReference, {
     routePrefix: DOCS_ROUTE_PREFIX
   })
 }
