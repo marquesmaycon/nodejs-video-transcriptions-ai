@@ -1,5 +1,12 @@
 import type { NewTranscription, Transcription } from "../db/schema.ts"
+import type { ErrorResponse } from "../schemas/error.schema.ts"
 import { extractYoutubeId } from "../utils/extract-youtube-id.ts"
+
+export const transcriptionNotFoundResponse: ErrorResponse = {
+  error: "NOT_FOUND",
+  message: "Transcrição não encontrada.",
+  statusCode: 404
+}
 
 /**
  * Migração youtube_* → video_* (fase "expand"): toda escrita grava nas colunas

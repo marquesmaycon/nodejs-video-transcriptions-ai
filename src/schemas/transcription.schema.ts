@@ -13,6 +13,15 @@ export const createTranscriptionBodySchema = z
   })
   .meta({ id: "CreateTranscriptionBody" })
 
+// Sem .meta({ id }): o @fastify/swagger não resolve $ref em params/querystring
+export const transcriptionParamsSchema = z.object({
+  id: z
+    .string()
+    .min(1, { error: 'O parâmetro "id" é obrigatório.' })
+    .describe("Identificador único da transcrição.")
+    .meta({ example: "V1StGXR8_Z5jdHi6B-myT" })
+})
+
 export const transcriptionSchema = z
   .object({
     id: z.string().describe("Identificador único da transcrição.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),
@@ -46,3 +55,4 @@ export const transcriptionV2Schema = z
 export const transcriptionV2ListSchema = z.array(transcriptionV2Schema)
 
 export type CreateTranscriptionBody = z.infer<typeof createTranscriptionBodySchema>
+export type TranscriptionParams = z.infer<typeof transcriptionParamsSchema>
