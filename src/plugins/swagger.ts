@@ -1,0 +1,68 @@
+import fastifySwagger from "@fastify/swagger"
+import fastifySwaggerUi from "@fastify/swagger-ui"
+import type { FastifyInstance } from "fastify"
+import { jsonSchemaTransform, jsonSchemaTransformObject } from "fastify-type-provider-zod"
+
+export const DOCS_ROUTE_PREFIX = "/docs"
+
+type TransformObject = typeof jsonSchemaTransformObject
+
+/**
+ * O `jsonSchemaTransformObject` gera uma variante de entrada (`*Input`) e uma de saída para
+ * todo schema registrado com `.meta({ id })`, mesmo as que nenhuma rota usa.
+ * Aqui mantemos apenas os componentes alcançáveis a partir de `paths`.
+ */
+const pruneUnusedComponents: TransformObject = (document) => {
+  const openapi = jsonSchemaTransformObject(document) as ReturnType<TransformObject> & {
+    paths?: unknown
+    components?: { schemas?: Record<string, unknown> }
+  }
+  const schemas = openapi.components?.schemas
+  if (!schemas) return openapi
+
+  const collectRefs = (value: unknown) =>
+    [...JSON.stringify(value).matchAll(/"\$ref":"#\/components\/schemas\/([^"]+)"/g)].map(([, name]) => name)
+
+  const used = new Set<string>()
+  const queue = collectRefs(openapi.paths)
+  while (queue.length > 0) {
+    const name = queue.pop() as string
+    if (used.has(name) || !(name in schemas)) continue
+    used.add(name)
+    queue.push(...collectRefs(schemas[name]))
+  }
+
+  openapi.components = {
+    ...openapi.components,
+    schemas: Object.fromEntries(Object.entries(schemas).filter(([name]) => used.has(name)))
+  }
+
+  return openapi
+}
+
+/**
+ * Registra a geração do documento OpenAPI e a UI do Swagger.
+ * Deve ser chamado no escopo raiz e antes das rotas, para que o `@fastify/swagger`
+ * capture todas elas via hook `onRoute`.
+ */
+export async function registerSwagger(app: FastifyInstance) {
+  await app.register(fastifySwagger, {
+    openapi: {
+      openapi: "3.1.0",
+      info: {
+        title: "Video Transcriptions AI API",
+        description: "API para gerar e consultar transcrições de vídeos do YouTube.",
+        version: "1.0.0"
+      },
+      tags: [{ name: "Transcriptions", description: "Criação e listagem de transcrições de vídeos." }]
+    },
+    // Converte os schemas Zod das rotas em JSON Schema
+    transform: jsonSchemaTransform,
+    // Gera `components.schemas` a partir dos schemas registrados com `.meta({ id })`
+    transformObject: pruneUnusedComponents
+  })
+
+  await app.register(fastifySwaggerUi, {
+    routePrefix: DOCS_ROUTE_PREFIX
+  })
+}
