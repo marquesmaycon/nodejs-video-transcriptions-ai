@@ -9,7 +9,7 @@ import {
   transcriptionListSchema,
   transcriptionSchema
 } from "../schemas/transcription.schema.ts"
-import { extractYoutubeId } from "../utils/extract-youtube-id.ts"
+import { buildTranscriptionValues, toTranscriptionV1 } from "./transcription.mappers.ts"
 
 export const transcriptionRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -30,7 +30,7 @@ export const transcriptionRoutes: FastifyPluginAsyncZod = async (app) => {
     async (_request, reply) => {
       const result = await db.select().from(transcriptions).orderBy(desc(transcriptions.created_at))
 
-      return reply.code(200).send(result)
+      return reply.code(200).send(result.map(toTranscriptionV1))
     }
   )
 
@@ -52,18 +52,12 @@ export const transcriptionRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const { url } = request.body
-
       const [transcription] = await db
         .insert(transcriptions)
-        .values({
-          content: "Transcrição fake gerada para o vídeo.",
-          youtube_url: url,
-          youtube_id: extractYoutubeId(url)
-        })
+        .values(buildTranscriptionValues(request.body.url))
         .returning()
 
-      return reply.code(201).send(transcription)
+      return reply.code(201).send(toTranscriptionV1(transcription))
     }
   )
 }
