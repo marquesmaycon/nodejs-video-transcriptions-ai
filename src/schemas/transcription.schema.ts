@@ -29,4 +29,20 @@ export const transcriptionSchema = z
 
 export const transcriptionListSchema = z.array(transcriptionSchema)
 
+export const transcriptionV2Schema = z
+  .object({
+    id: z.string().describe("Identificador único da transcrição.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),
+    content: z.string().describe("Texto transcrito do vídeo."),
+    video_url: z
+      .string()
+      .describe("URL do vídeo informada na criação.")
+      .meta({ example: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }),
+    video_id: z.string().describe("ID do vídeo na plataforma de origem.").meta({ example: "dQw4w9WgXcQ" }),
+    created_at: z.date().describe("Data de criação (ISO 8601)."),
+    updated_at: z.date().describe("Data da última atualização (ISO 8601).")
+  })
+  .meta({ id: "TranscriptionV2" })
+
+export const transcriptionV2ListSchema = z.array(transcriptionV2Schema)
+
 export type CreateTranscriptionBody = z.infer<typeof createTranscriptionBodySchema>

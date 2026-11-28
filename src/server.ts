@@ -6,6 +6,7 @@ import { errorHandler } from "./errors/error-handler.ts"
 import { authenticate } from "./middlewares/authenticate.ts"
 import { registerSwagger } from "./plugins/swagger.ts"
 import { transcriptionRoutes } from "./routes/transcription.routes.ts"
+import { transcriptionV2Routes } from "./routes/transcription.v2.routes.ts"
 
 const app = Fastify({ logger: true }).withTypeProvider<ZodTypeProvider>()
 
@@ -21,6 +22,7 @@ const start = async () => {
     await app.register(async (api) => {
       api.addHook("onRequest", authenticate)
       await api.register(transcriptionRoutes)
+      await api.register(transcriptionV2Routes)
     })
 
     await app.listen({ port: env.PORT, host: "0.0.0.0" })
