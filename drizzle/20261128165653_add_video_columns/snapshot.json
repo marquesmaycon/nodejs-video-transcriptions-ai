@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ab672fc9-fb3f-4164-90e2-2a730d0ca89d",
+  "prevIds": [
+    "1a987bc3-b886-4991-a028-1d83a4f01d15"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transcriptions",
+        "video_url"
+      ],
+      "writes": [
+        "s|col|public.transcriptions.video_url",
+        "n|col|public.transcriptions.video_url",
+        "e|col|public.transcriptions.video_url"
+      ],
+      "reads": [
+        "n|tbl|public.transcriptions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transcriptions",
+        "video_id"
+      ],
+      "writes": [
+        "s|col|public.transcriptions.video_id",
+        "n|col|public.transcriptions.video_id",
+        "e|col|public.transcriptions.video_id"
+      ],
+      "reads": [
+        "n|tbl|public.transcriptions",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transcriptions",
+        "name": "video_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transcriptions",
+        "name": "video_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -14,6 +14,9 @@ export const transcriptions = pgTable("transcriptions", {
   content: text().notNull(),
   youtube_url: text().notNull(),
   youtube_id: text().notNull(),
+  // Fase "expand" da migração youtube_* → video_*: nullable até todos os escritores gravarem nelas
+  video_url: text(),
+  video_id: text(),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp({ withTimezone: true })
     .notNull()
