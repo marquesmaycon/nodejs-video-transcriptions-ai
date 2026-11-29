@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { timestampsShape, VIDEO_ID_EXAMPLE } from "#/schemas/common.schema.ts"
+
 export const createVideoBodySchema = z
   .object({
     url: z
@@ -15,19 +17,18 @@ export const videoParamsSchema = z.object({
     .string()
     .min(1, { error: 'O parâmetro "id" é obrigatório.' })
     .describe("Identificador único do vídeo.")
-    .meta({ example: "V1StGXR8_Z5jdHi6B-myT" })
+    .meta({ example: VIDEO_ID_EXAMPLE })
 })
 
 export const videoSchema = z
   .object({
-    id: z.string().describe("Identificador único do vídeo.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),
+    id: z.string().describe("Identificador único do vídeo.").meta({ example: VIDEO_ID_EXAMPLE }),
     video_url: z
       .string()
       .describe("URL do vídeo informada na criação.")
       .meta({ example: "https://example.com/videos/dQw4w9WgXcQ" }),
     video_id: z.string().describe("ID do vídeo na plataforma de origem.").meta({ example: "dQw4w9WgXcQ" }),
-    created_at: z.date().describe("Data de criação (ISO 8601)."),
-    updated_at: z.date().describe("Data da última atualização (ISO 8601).")
+    ...timestampsShape
   })
   .meta({ id: "Video" })
 
