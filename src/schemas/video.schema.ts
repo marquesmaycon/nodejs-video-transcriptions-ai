@@ -21,7 +21,6 @@ export const videoParamsSchema = z.object({
 export const videoV2Schema = z
   .object({
     id: z.string().describe("Identificador único do vídeo.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),
-    content: z.string().describe("Texto transcrito do vídeo."),
     video_url: z
       .string()
       .describe("URL do vídeo informada na criação.")

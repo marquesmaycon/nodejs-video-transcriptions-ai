@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d5ab89fb-ffa3-4fe3-b23e-d7c7f7e149f9",
+  "prevIds": [
+    "73abe68c-21ba-46c7-9695-d9a92f1b31ac"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "videos",
+        "content"
+      ],
+      "writes": [
+        "s|col|public.videos.content",
+        "n|col|public.videos.content",
+        "e|col|public.videos.content"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"videos\",\"content\"]"
+    }
+  ]
+}

@@ -11,7 +11,6 @@ export const videos = pgTable("videos", {
   id: text()
     .primaryKey()
     .$defaultFn(() => nanoid()),
-  content: text().notNull(),
   video_url: text().notNull(),
   video_id: text().notNull(),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),

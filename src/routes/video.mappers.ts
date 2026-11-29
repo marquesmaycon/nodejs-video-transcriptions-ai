@@ -10,7 +10,6 @@ export const videoNotFoundResponse: ErrorResponse = {
 
 export function buildVideoValues(url: string): NewVideo {
   return {
-    content: "Transcrição fake gerada para o vídeo.",
     video_url: url,
     video_id: extractVideoId(url)
   }
@@ -19,7 +18,6 @@ export function buildVideoValues(url: string): NewVideo {
 export function toVideoV2(row: Video) {
   return {
     id: row.id,
-    content: row.content,
     video_url: row.video_url,
     video_id: row.video_id,
     created_at: row.created_at,
