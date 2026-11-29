@@ -1,0 +1,1 @@
+ALTER TABLE "video_transcriptions" ADD COLUMN "segments" jsonb;

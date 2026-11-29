@@ -12,6 +12,8 @@ import { videoTranscriptionService } from "#/services/video-transcription.servic
 
 const route = (id: string) => `/api/v2/videos/${id}/transcriptions`
 
+const generated = (text: string) => ({ content: text, segments: [{ start_seconds: 0, text }] })
+
 describe("rotas de transcrição de vídeos (integração)", () => {
   let app: TestApp
 
@@ -33,9 +35,9 @@ describe("rotas de transcrição de vídeos (integração)", () => {
   })
 
   describe("POST /api/v2/videos/:id/transcriptions", () => {
-    it("gera a transcrição com a URL do vídeo, persiste e retorna 201", async () => {
+    it("gera a transcrição com a URL do vídeo, persiste os segmentos e retorna 201", async () => {
       const video = await insertVideo({ video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" })
-      const generate = mock.method(videoTranscriptionService, "generate", async () => "Olá, mundo.")
+      const generate = mock.method(videoTranscriptionService, "generate", async () => generated("Olá, mundo."))
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
 
@@ -47,17 +49,19 @@ describe("rotas de transcrição de vídeos (integração)", () => {
       assert.equal(typeof body.id, "string")
       assert.equal(body.video_id, video.id)
       assert.equal(body.content, "Olá, mundo.")
+      assert.deepEqual(body.segments, [{ start_seconds: 0, text: "Olá, mundo." }])
       assert.ok(!Number.isNaN(Date.parse(body.created_at)))
 
       const rows = await db.select().from(videoTranscriptions).where(eq(videoTranscriptions.video_id, video.id))
       assert.equal(rows.length, 1)
       assert.equal(rows[0]?.content, "Olá, mundo.")
+      assert.deepEqual(rows[0]?.segments, [{ start_seconds: 0, text: "Olá, mundo." }])
     })
 
     it("retorna 409 sem chamar a IA quando o vídeo já possui transcrição", async () => {
       const video = await insertVideo()
       await insertTranscription({ video_id: video.id })
-      const generate = mock.method(videoTranscriptionService, "generate", async () => "nova")
+      const generate = mock.method(videoTranscriptionService, "generate", async () => generated("nova"))
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
 
@@ -74,7 +78,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
       const video = await insertVideo()
       mock.method(videoTranscriptionService, "generate", async () => {
         await insertTranscription({ video_id: video.id, content: "concorrente" })
-        return "atrasada"
+        return generated("atrasada")
       })
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
@@ -88,7 +92,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
     })
 
     it("retorna 404 sem chamar a IA para um vídeo inexistente", async () => {
-      const generate = mock.method(videoTranscriptionService, "generate", async () => "x")
+      const generate = mock.method(videoTranscriptionService, "generate", async () => generated("x"))
 
       const response = await app.inject({ method: "POST", url: route("inexistente") })
 
@@ -128,9 +132,20 @@ describe("rotas de transcrição de vídeos (integração)", () => {
         id: transcription.id,
         video_id: video.id,
         content: "Conteúdo.",
+        segments: transcription.segments,
         created_at: transcription.created_at.toISOString(),
         updated_at: transcription.updated_at.toISOString()
       })
+    })
+
+    it("retorna segments null para transcrições antigas, sem tempos", async () => {
+      const video = await insertVideo()
+      await insertTranscription({ video_id: video.id, segments: null })
+
+      const response = await app.inject({ method: "GET", url: route(video.id) })
+
+      assert.equal(response.statusCode, 200)
+      assert.equal(response.json().segments, null)
     })
 
     it("retorna 404 quando o vídeo não possui transcrição", async () => {

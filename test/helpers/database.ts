@@ -2,7 +2,20 @@ import { sql } from "drizzle-orm"
 
 import { assertTestDatabase } from "./assert-test-database.ts"
 import { db } from "#/db/index.ts"
-import { type NewVideo, type NewVideoTranscription, videos, videoTranscriptions } from "#/db/schema.ts"
+import {
+  type NewVideo,
+  type NewVideoTranscription,
+  type TranscriptionSegment,
+  videos,
+  videoTranscriptions
+} from "#/db/schema.ts"
+
+/** Segmentos simulados de uma transcrição com marcação de tempo. */
+export const sampleSegments: TranscriptionSegment[] = [
+  { start_seconds: 0, text: "Olá, bem-vindos ao curso." },
+  { start_seconds: 45, text: "Agora vamos instalar o Node.js." },
+  { start_seconds: 130, text: "Para encerrar, um resumo do que vimos." }
+]
 
 export async function resetDatabase() {
   assertTestDatabase(process.env.DATABASE_URL)
@@ -27,7 +40,7 @@ export async function insertTranscription(
 ) {
   const [transcription] = await db
     .insert(videoTranscriptions)
-    .values({ content: "Transcrição existente.", ...values })
+    .values({ content: "Transcrição existente.", segments: sampleSegments, ...values })
     .returning()
 
   return transcription

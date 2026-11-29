@@ -1,17 +1,19 @@
 import assert from "node:assert/strict"
 import { afterEach, describe, it, mock } from "node:test"
 
+import type { TranscriptionSegment } from "#/db/schema.ts"
 import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
 import { mastra } from "#/mastra/index.ts"
-import { videoTranscriptionService } from "#/services/video-transcription.service.ts"
+import { NO_SPEECH_CONTENT, videoTranscriptionService } from "#/services/video-transcription.service.ts"
 
 const agent = mastra.getAgent("transcriptionAgent")
 
 type GenerateResult = Awaited<ReturnType<typeof agent.generate>>
 type SentMessages = { role: string; content: { type: string; data?: URL; mediaType?: string }[] }[]
+type SentOptions = { structuredOutput?: { schema?: unknown } }
 
-function mockAgentText(text: string) {
-  return mock.method(agent, "generate", async () => ({ text }) as GenerateResult)
+function mockAgentSegments(segments: TranscriptionSegment[] | undefined) {
+  return mock.method(agent, "generate", async () => ({ object: segments && { segments } }) as unknown as GenerateResult)
 }
 
 describe("videoTranscriptionService.generate", () => {
@@ -19,19 +21,44 @@ describe("videoTranscriptionService.generate", () => {
     mock.restoreAll()
   })
 
-  it("envia o vídeo como arquivo ao agente e retorna o texto sem espaços nas bordas", async () => {
-    const generate = mockAgentText("  Olá, mundo.\n")
+  it("envia o vídeo como arquivo ao agente pedindo saída estruturada", async () => {
+    const generate = mockAgentSegments([{ start_seconds: 0, text: "Olá, mundo." }])
 
-    const text = await videoTranscriptionService.generate("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    await videoTranscriptionService.generate("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
 
-    assert.equal(text, "Olá, mundo.")
     assert.equal(generate.mock.callCount(), 1)
-
-    const [messages] = generate.mock.calls[0].arguments as unknown as [SentMessages]
+    const [messages, options] = generate.mock.calls[0].arguments as unknown as [SentMessages, SentOptions]
     const filePart = messages[0]?.content.find((part) => part.type === "file")
     assert.equal(messages[0]?.role, "user")
     assert.equal(filePart?.data?.toString(), "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
     assert.equal(filePart?.mediaType, "video/mp4")
+    assert.ok(options?.structuredOutput?.schema)
+  })
+
+  it("ordena os segmentos, remove espaços e trechos vazios e monta o texto corrido", async () => {
+    mockAgentSegments([
+      { start_seconds: 30, text: " Segundo trecho. " },
+      { start_seconds: 10, text: "   " },
+      { start_seconds: 0, text: "Primeiro trecho." }
+    ])
+
+    const result = await videoTranscriptionService.generate("https://example.com/v.mp4")
+
+    assert.deepEqual(result, {
+      content: "Primeiro trecho.\n\nSegundo trecho.",
+      segments: [
+        { start_seconds: 0, text: "Primeiro trecho." },
+        { start_seconds: 30, text: "Segundo trecho." }
+      ]
+    })
+  })
+
+  it("retorna [SEM FALA] e nenhum segmento quando o vídeo não tem fala", async () => {
+    mockAgentSegments([])
+
+    const result = await videoTranscriptionService.generate("https://example.com/v.mp4")
+
+    assert.deepEqual(result, { content: NO_SPEECH_CONTENT, segments: [] })
   })
 
   it("lança TranscriptionGenerationError com a causa original quando o agente falha", async () => {
@@ -47,8 +74,8 @@ describe("videoTranscriptionService.generate", () => {
     })
   })
 
-  it("lança TranscriptionGenerationError quando o modelo retorna texto vazio", async () => {
-    mockAgentText("   ")
+  it("lança TranscriptionGenerationError quando o modelo não retorna o objeto estruturado", async () => {
+    mockAgentSegments(undefined)
 
     await assert.rejects(videoTranscriptionService.generate("https://example.com/v.mp4"), TranscriptionGenerationError)
   })

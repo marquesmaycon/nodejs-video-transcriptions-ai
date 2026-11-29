@@ -5,6 +5,7 @@ export function toVideoTranscription(row: VideoTranscription) {
     id: row.id,
     video_id: row.video_id,
     content: row.content,
+    segments: row.segments,
     created_at: row.created_at,
     updated_at: row.updated_at
   }

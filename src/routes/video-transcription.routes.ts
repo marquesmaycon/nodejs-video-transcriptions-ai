@@ -51,7 +51,8 @@ export const videoTranscriptionRoutes: FastifyPluginAsyncZod = async (app) => {
         operationId: "createVideoTranscription",
         summary: "Gera a transcrição de um vídeo",
         description:
-          "Gera a transcrição da fala do vídeo com o agente de IA (Mastra + Gemini) e a persiste. " +
+          "Gera a transcrição da fala do vídeo, dividida em segmentos com marcação de tempo, " +
+          "com o agente de IA (Mastra + Gemini) e a persiste. " +
           "Cada vídeo pode ter apenas uma transcrição.",
         params: videoParamsSchema,
         response: {
@@ -75,8 +76,8 @@ export const videoTranscriptionRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.code(409).send(transcriptionAlreadyExistsResponse)
       }
 
-      const content = await videoTranscriptionService.generate(video.video_url)
-      const transcription = await videoTranscriptionService.create(video.id, content)
+      const generated = await videoTranscriptionService.generate(video.video_url)
+      const transcription = await videoTranscriptionService.create(video.id, generated)
 
       return reply.code(201).send(toVideoTranscription(transcription))
     }

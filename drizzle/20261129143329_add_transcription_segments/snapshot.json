@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e34634db-3cf8-4a61-a1f3-d305027ac785",
+  "prevIds": [
+    "4f3a085d-b57b-4e83-ab9a-f63676ce8db4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "video_transcriptions",
+        "segments"
+      ],
+      "writes": [
+        "s|col|public.video_transcriptions.segments",
+        "n|col|public.video_transcriptions.segments",
+        "e|col|public.video_transcriptions.segments"
+      ],
+      "reads": [
+        "n|tbl|public.video_transcriptions",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "video_transcriptions",
+        "name": "segments",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
