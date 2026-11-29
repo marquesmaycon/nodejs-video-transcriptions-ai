@@ -2,6 +2,7 @@ import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } from "fastify-type-provider-zod"
 
 import { mapDatabaseError } from "#/errors/database-error.ts"
+import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
 import type { ValidationErrorDetail, ValidationErrorResponse } from "#/schemas/error.schema.ts"
 
 export function errorHandler(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
@@ -28,6 +29,15 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
       error: "INTERNAL_SERVER_ERROR",
       message: "Erro ao gerar a resposta.",
       statusCode: 500
+    })
+  }
+
+  if (error instanceof TranscriptionGenerationError) {
+    request.log.error({ err: error, cause: error.cause }, "Transcription generation error")
+    return reply.code(502).send({
+      error: "TRANSCRIPTION_FAILED",
+      message: error.message,
+      statusCode: 502
     })
   }
 
