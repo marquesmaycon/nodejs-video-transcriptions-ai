@@ -22,22 +22,6 @@ export const videoParamsSchema = z.object({
     .meta({ example: "V1StGXR8_Z5jdHi6B-myT" })
 })
 
-export const videoSchema = z
-  .object({
-    id: z.string().describe("Identificador único do vídeo.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),
-    content: z.string().describe("Texto transcrito do vídeo."),
-    youtube_url: z
-      .string()
-      .describe("URL do vídeo informada na criação.")
-      .meta({ example: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }),
-    youtube_id: z.string().describe("ID de 11 caracteres do vídeo no YouTube.").meta({ example: "dQw4w9WgXcQ" }),
-    created_at: z.date().describe("Data de criação (ISO 8601)."),
-    updated_at: z.date().describe("Data da última atualização (ISO 8601).")
-  })
-  .meta({ id: "Video" })
-
-export const videoListSchema = z.array(videoSchema)
-
 export const videoV2Schema = z
   .object({
     id: z.string().describe("Identificador único do vídeo.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),

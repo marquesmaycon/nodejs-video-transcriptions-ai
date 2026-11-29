@@ -5,7 +5,6 @@ import { env } from "./env.ts"
 import { errorHandler } from "./errors/error-handler.ts"
 import { authenticate } from "./middlewares/authenticate.ts"
 import { registerSwagger } from "./plugins/swagger.ts"
-import { videoRoutes } from "./routes/video.routes.ts"
 import { videoV2Routes } from "./routes/video.v2.routes.ts"
 
 const app = Fastify({ logger: true }).withTypeProvider<ZodTypeProvider>()
@@ -22,7 +21,6 @@ const start = async () => {
     await app.register(
       async (api) => {
         api.addHook("onRequest", authenticate)
-        await api.register(videoRoutes, { prefix: "/v1" })
         await api.register(videoV2Routes, { prefix: "/v2" })
       },
       { prefix: "/api" }
