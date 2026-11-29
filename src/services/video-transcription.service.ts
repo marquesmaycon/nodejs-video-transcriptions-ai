@@ -2,10 +2,11 @@ import { eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { db } from "#/db/index.ts"
-import { type TranscriptionSegment, videoTranscriptions } from "#/db/schema.ts"
+import { videoTranscriptions } from "#/db/schema.ts"
 import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
 import { buildPrompt } from "#/mastra/build-prompt.ts"
 import { mastra } from "#/mastra/index.ts"
+import { type TranscriptionSegment, transcriptionSegmentSchema } from "#/schemas/domain.schema.ts"
 
 /** Texto salvo em `content` quando o vídeo não tem fala. */
 export const NO_SPEECH_CONTENT = "[SEM FALA]"
@@ -15,14 +16,7 @@ export type GeneratedTranscription = {
   segments: TranscriptionSegment[]
 }
 
-const transcriptionOutputSchema = z.object({
-  segments: z.array(
-    z.object({
-      start_seconds: z.number().int().min(0),
-      text: z.string()
-    })
-  )
-})
+const transcriptionOutputSchema = z.object({ segments: z.array(transcriptionSegmentSchema) })
 
 /** Ordena os segmentos por tempo, descarta os vazios e monta o texto corrido. */
 function toGeneratedTranscription(rawSegments: TranscriptionSegment[]): GeneratedTranscription {

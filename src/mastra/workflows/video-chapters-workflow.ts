@@ -2,25 +2,21 @@ import { createStep, createWorkflow } from "@mastra/core/workflows"
 import { z } from "zod"
 
 import { captureStepError } from "#/mastra/workflows/step-errors.ts"
+import { generatedChapterSchema, transcriptionSegmentSchema } from "#/schemas/domain.schema.ts"
 import { videoChapterService } from "#/services/video-chapter.service.ts"
 import { videoTranscriptionService } from "#/services/video-transcription.service.ts"
 
-const segmentSchema = z.object({ start_seconds: z.number().int(), text: z.string() })
-
-const chapterSchema = z.object({
-  position: z.number().int(),
-  title: z.string(),
-  summary: z.string(),
-  start_seconds: z.number().int()
-})
-
+// Contratos entre os steps: a saída de cada um é a entrada do seguinte
 const workflowInputSchema = z.object({ videoId: z.string(), videoUrl: z.string() })
+const videoSegmentsSchema = z.object({ videoId: z.string(), segments: z.array(transcriptionSegmentSchema) })
+const videoChaptersSchema = z.object({ videoId: z.string(), chapters: z.array(generatedChapterSchema) })
+const workflowOutputSchema = z.object({ chapterIds: z.array(z.string()) })
 
 /** Lê a transcrição do vídeo; gera e salva se não existir, ou regera se for antiga (sem tempos). */
 const ensureTranscriptionStep = createStep({
   id: "ensure-transcription",
   inputSchema: workflowInputSchema,
-  outputSchema: z.object({ videoId: z.string(), segments: z.array(segmentSchema) }),
+  outputSchema: videoSegmentsSchema,
   execute: async ({ inputData, runId }) =>
     captureStepError(runId, async () => {
       const { videoId, videoUrl } = inputData
@@ -43,8 +39,8 @@ const ensureTranscriptionStep = createStep({
 
 const generateChaptersStep = createStep({
   id: "generate-chapters",
-  inputSchema: z.object({ videoId: z.string(), segments: z.array(segmentSchema) }),
-  outputSchema: z.object({ videoId: z.string(), chapters: z.array(chapterSchema) }),
+  inputSchema: videoSegmentsSchema,
+  outputSchema: videoChaptersSchema,
   execute: async ({ inputData, runId }) =>
     captureStepError(runId, async () => ({
       videoId: inputData.videoId,
@@ -54,8 +50,8 @@ const generateChaptersStep = createStep({
 
 const saveChaptersStep = createStep({
   id: "save-chapters",
-  inputSchema: z.object({ videoId: z.string(), chapters: z.array(chapterSchema) }),
-  outputSchema: z.object({ chapterIds: z.array(z.string()) }),
+  inputSchema: videoChaptersSchema,
+  outputSchema: workflowOutputSchema,
   execute: async ({ inputData, runId }) =>
     captureStepError(runId, async () => {
       const rows = await videoChapterService.createMany(inputData.videoId, inputData.chapters)
@@ -72,7 +68,7 @@ export const videoChaptersWorkflow = createWorkflow({
   id: "video-chapters",
   description: "Garante a transcrição com tempos de um vídeo, gera os capítulos com IA e os salva.",
   inputSchema: workflowInputSchema,
-  outputSchema: z.object({ chapterIds: z.array(z.string()) })
+  outputSchema: workflowOutputSchema
 })
   .then(ensureTranscriptionStep)
   .then(generateChaptersStep)

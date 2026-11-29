@@ -16,7 +16,8 @@ import { db } from "#/db/index.ts"
 import { videoChapters, videoTranscriptions } from "#/db/schema.ts"
 import { ChaptersGenerationError } from "#/errors/chapters-error.ts"
 import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
-import { type GeneratedChapter, videoChapterService } from "#/services/video-chapter.service.ts"
+import type { GeneratedChapter } from "#/schemas/domain.schema.ts"
+import { videoChapterService } from "#/services/video-chapter.service.ts"
 import { videoTranscriptionService } from "#/services/video-transcription.service.ts"
 
 const route = (id: string) => `/api/v2/videos/${id}/chapters`

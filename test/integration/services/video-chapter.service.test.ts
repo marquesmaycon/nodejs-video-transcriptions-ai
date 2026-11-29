@@ -4,12 +4,12 @@ import { afterEach, describe, it, mock } from "node:test"
 import { sampleSegments } from "../../helpers/database.ts"
 import { ChaptersGenerationError } from "#/errors/chapters-error.ts"
 import { mastra } from "#/mastra/index.ts"
+import type { RawChapter } from "#/schemas/domain.schema.ts"
 import { formatSegmentsForPrompt, normalizeChapters, videoChapterService } from "#/services/video-chapter.service.ts"
 
 const agent = mastra.getAgent("chaptersAgent")
 
 type GenerateResult = Awaited<ReturnType<typeof agent.generate>>
-type RawChapter = { title: string; summary: string; start_seconds: number }
 type SentMessages = { role: string; content: string }[]
 type SentOptions = { structuredOutput?: { schema?: unknown } }
 

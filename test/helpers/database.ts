@@ -6,11 +6,11 @@ import {
   type NewVideo,
   type NewVideoChapter,
   type NewVideoTranscription,
-  type TranscriptionSegment,
   videoChapters,
   videos,
   videoTranscriptions
 } from "#/db/schema.ts"
+import type { TranscriptionSegment } from "#/schemas/domain.schema.ts"
 
 /** Segmentos simulados de uma transcrição com marcação de tempo. */
 export const sampleSegments: TranscriptionSegment[] = [

@@ -2,31 +2,20 @@ import { asc, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { db } from "#/db/index.ts"
-import { type TranscriptionSegment, type Video, videoChapters } from "#/db/schema.ts"
+import { type Video, videoChapters } from "#/db/schema.ts"
 import { ChaptersGenerationError } from "#/errors/chapters-error.ts"
 import { buildPrompt } from "#/mastra/build-prompt.ts"
 import { mastra } from "#/mastra/index.ts"
 import { takeStepError } from "#/mastra/workflows/step-errors.ts"
+import {
+  type GeneratedChapter,
+  type RawChapter,
+  rawChapterSchema,
+  type TranscriptionSegment
+} from "#/schemas/domain.schema.ts"
 import { formatTimestamp } from "#/utils/format-timestamp.ts"
 
-export type GeneratedChapter = {
-  position: number
-  title: string
-  summary: string
-  start_seconds: number
-}
-
-const chaptersOutputSchema = z.object({
-  chapters: z.array(
-    z.object({
-      title: z.string(),
-      summary: z.string(),
-      start_seconds: z.number().int().min(0)
-    })
-  )
-})
-
-type RawChapter = z.infer<typeof chaptersOutputSchema>["chapters"][number]
+const chaptersOutputSchema = z.object({ chapters: z.array(rawChapterSchema) })
 
 /** Monta o texto enviado ao agente: uma linha `[mm:ss] texto` por segmento. */
 export function formatSegmentsForPrompt(segments: TranscriptionSegment[]) {

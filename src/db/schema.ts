@@ -1,11 +1,7 @@
 import { integer, jsonb, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core"
 import { nanoid } from "nanoid"
 
-/** Trecho da transcrição com o segundo em que começa no vídeo. */
-export type TranscriptionSegment = {
-  start_seconds: number
-  text: string
-}
+import type { TranscriptionSegment } from "#/schemas/domain.schema.ts"
 
 export const users = pgTable("users", {
   id: text().primaryKey(),

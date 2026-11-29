@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { afterEach, describe, it, mock } from "node:test"
 
-import type { TranscriptionSegment } from "#/db/schema.ts"
 import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
 import { mastra } from "#/mastra/index.ts"
+import type { TranscriptionSegment } from "#/schemas/domain.schema.ts"
 import { NO_SPEECH_CONTENT, videoTranscriptionService } from "#/services/video-transcription.service.ts"
 
 const agent = mastra.getAgent("transcriptionAgent")
