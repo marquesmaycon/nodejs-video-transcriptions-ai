@@ -4,8 +4,10 @@ import { assertTestDatabase } from "./assert-test-database.ts"
 import { db } from "#/db/index.ts"
 import {
   type NewVideo,
+  type NewVideoChapter,
   type NewVideoTranscription,
   type TranscriptionSegment,
+  videoChapters,
   videos,
   videoTranscriptions
 } from "#/db/schema.ts"
@@ -44,6 +46,15 @@ export async function insertTranscription(
     .returning()
 
   return transcription
+}
+
+export async function insertChapter(values: Pick<NewVideoChapter, "video_id"> & Partial<NewVideoChapter>) {
+  const [chapter] = await db
+    .insert(videoChapters)
+    .values({ position: 0, title: "Introdução", summary: "Apresentação do vídeo.", start_seconds: 0, ...values })
+    .returning()
+
+  return chapter
 }
 
 export async function closeDatabase() {
