@@ -9,3 +9,6 @@ const pool = new Pool({
 })
 
 export const db = drizzle({ client: pool })
+
+/** Client do banco recebido pelos repositórios via injeção de dependência. */
+export type Database = typeof db
