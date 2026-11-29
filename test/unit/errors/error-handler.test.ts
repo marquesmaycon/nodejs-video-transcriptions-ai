@@ -5,9 +5,8 @@ import { DrizzleQueryError } from "drizzle-orm"
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { DatabaseError } from "pg"
 
-import { ChaptersGenerationError } from "#/errors/chapters-error.ts"
+import { ChaptersGenerationError, TranscriptionGenerationError } from "#/errors/ai-generation-error.ts"
 import { errorHandler } from "#/errors/error-handler.ts"
-import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
 
 function createContext() {
   const log = { error: mock.fn(), warn: mock.fn() }

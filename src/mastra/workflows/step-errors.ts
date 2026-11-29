@@ -1,6 +1,6 @@
 /**
  * O Mastra serializa o erro de um step ao montar `result.error`, perdendo a classe original
- * (`TranscriptionGenerationError`, `DrizzleQueryError`...) de que o error handler precisa para
+ * (`AiGenerationError`, `DrizzleQueryError`...) de que o error handler precisa para
  * responder 502/409. Os steps guardam aqui o erro original por `runId` e quem executou o workflow o recupera.
  */
 const stepErrors = new Map<string, unknown>()

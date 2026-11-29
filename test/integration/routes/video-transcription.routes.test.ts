@@ -7,7 +7,7 @@ import { createTestApp, type TestApp } from "../../helpers/app.ts"
 import { closeDatabase, insertTranscription, insertVideo, resetDatabase } from "../../helpers/database.ts"
 import { db } from "#/db/index.ts"
 import { videoTranscriptions } from "#/db/schema.ts"
-import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
+import { TranscriptionGenerationError } from "#/errors/ai-generation-error.ts"
 import { videoTranscriptionService } from "#/services/video-transcription.service.ts"
 
 const route = (id: string) => `/api/v2/videos/${id}/transcriptions`

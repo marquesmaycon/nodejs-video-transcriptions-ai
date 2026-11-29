@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { db } from "#/db/index.ts"
 import { type Video, videoChapters } from "#/db/schema.ts"
-import { ChaptersGenerationError } from "#/errors/chapters-error.ts"
+import { ChaptersGenerationError } from "#/errors/ai-generation-error.ts"
 import { buildPrompt } from "#/mastra/build-prompt.ts"
 import { mastra } from "#/mastra/index.ts"
 import { takeStepError } from "#/mastra/workflows/step-errors.ts"

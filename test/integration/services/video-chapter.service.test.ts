@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { afterEach, describe, it, mock } from "node:test"
 
 import { sampleSegments } from "../../helpers/database.ts"
-import { ChaptersGenerationError } from "#/errors/chapters-error.ts"
+import { ChaptersGenerationError } from "#/errors/ai-generation-error.ts"
 import { mastra } from "#/mastra/index.ts"
 import type { RawChapter } from "#/schemas/domain.schema.ts"
 import { formatSegmentsForPrompt, normalizeChapters, videoChapterService } from "#/services/video-chapter.service.ts"

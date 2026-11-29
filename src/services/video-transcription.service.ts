@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { db } from "#/db/index.ts"
 import { videoTranscriptions } from "#/db/schema.ts"
-import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
+import { TranscriptionGenerationError } from "#/errors/ai-generation-error.ts"
 import { buildPrompt } from "#/mastra/build-prompt.ts"
 import { mastra } from "#/mastra/index.ts"
 import { type TranscriptionSegment, transcriptionSegmentSchema } from "#/schemas/domain.schema.ts"
