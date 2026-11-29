@@ -17,3 +17,15 @@ export const transcriptionAlreadyExistsResponse: ErrorResponse = {
   message: "Este vídeo já possui uma transcrição.",
   statusCode: 409
 }
+
+export const chaptersNotFoundResponse: ErrorResponse = {
+  error: "NOT_FOUND",
+  message: "Capítulos não encontrados para este vídeo.",
+  statusCode: 404
+}
+
+export const chaptersAlreadyExistResponse: ErrorResponse = {
+  error: "CONFLICT",
+  message: "Este vídeo já possui capítulos.",
+  statusCode: 409
+}

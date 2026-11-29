@@ -5,6 +5,7 @@ import { errorHandler } from "#/errors/error-handler.ts"
 import { authenticate } from "#/middlewares/authenticate.ts"
 import { registerSwagger } from "#/plugins/swagger.ts"
 import { videoRoutes } from "#/routes/video.routes.ts"
+import { videoChapterRoutes } from "#/routes/video-chapter.routes.ts"
 import { videoTranscriptionRoutes } from "#/routes/video-transcription.routes.ts"
 
 /**
@@ -26,6 +27,7 @@ export async function buildApp(options: FastifyServerOptions = {}) {
       api.addHook("onRequest", authenticate)
       await api.register(videoRoutes, { prefix: "/v2" })
       await api.register(videoTranscriptionRoutes, { prefix: "/v2" })
+      await api.register(videoChapterRoutes, { prefix: "/v2" })
     },
     { prefix: "/api" }
   )
