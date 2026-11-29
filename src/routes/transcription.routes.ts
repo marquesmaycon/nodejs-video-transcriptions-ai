@@ -14,7 +14,7 @@ import { buildTranscriptionValues, toTranscriptionV1, transcriptionNotFoundRespo
 
 export const transcriptionRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
-    "/api/v1/video/transcriptions",
+    "/video/transcriptions",
     {
       schema: {
         tags: ["Transcriptions"],
@@ -36,7 +36,7 @@ export const transcriptionRoutes: FastifyPluginAsyncZod = async (app) => {
   )
 
   app.get(
-    "/api/v1/video/transcriptions/:id",
+    "/video/transcriptions/:id",
     {
       schema: {
         tags: ["Transcriptions"],
@@ -69,7 +69,7 @@ export const transcriptionRoutes: FastifyPluginAsyncZod = async (app) => {
   )
 
   app.post(
-    "/api/v1/video/transcriptions",
+    "/video/transcriptions",
     {
       schema: {
         tags: ["Transcriptions"],

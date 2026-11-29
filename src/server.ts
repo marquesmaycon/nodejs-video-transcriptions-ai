@@ -19,11 +19,14 @@ const start = async () => {
     await registerSwagger(app)
 
     // Escopo encapsulado: a autenticação vale só para as rotas da API, não para a documentação
-    await app.register(async (api) => {
-      api.addHook("onRequest", authenticate)
-      await api.register(transcriptionRoutes)
-      await api.register(transcriptionV2Routes)
-    })
+    await app.register(
+      async (api) => {
+        api.addHook("onRequest", authenticate)
+        await api.register(transcriptionRoutes, { prefix: "/v1" })
+        await api.register(transcriptionV2Routes, { prefix: "/v2" })
+      },
+      { prefix: "/api" }
+    )
 
     await app.listen({ port: env.PORT, host: "0.0.0.0" })
   } catch (error) {
