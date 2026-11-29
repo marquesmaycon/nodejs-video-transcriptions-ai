@@ -5,6 +5,7 @@ import { DrizzleQueryError } from "drizzle-orm"
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { DatabaseError } from "pg"
 
+import { ChaptersGenerationError } from "#/errors/chapters-error.ts"
 import { errorHandler } from "#/errors/error-handler.ts"
 import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
 
@@ -122,6 +123,23 @@ describe("errorHandler", () => {
     assert.deepEqual(reply.payload, {
       error: "TRANSCRIPTION_FAILED",
       message: "Falha ao gerar a transcrição do vídeo.",
+      statusCode: 502
+    })
+    assert.equal(log.error.mock.callCount(), 1)
+  })
+
+  it("mapeia falhas na geração dos capítulos para 502 e registra log de error", () => {
+    const { reply, handle, log } = createContext()
+    const error = new ChaptersGenerationError("Falha ao gerar os capítulos do vídeo.", {
+      cause: new Error("quota exceeded")
+    })
+
+    handle(error as unknown as FastifyError)
+
+    assert.equal(reply.statusCode, 502)
+    assert.deepEqual(reply.payload, {
+      error: "CHAPTERS_FAILED",
+      message: "Falha ao gerar os capítulos do vídeo.",
       statusCode: 502
     })
     assert.equal(log.error.mock.callCount(), 1)

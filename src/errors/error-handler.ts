@@ -1,6 +1,7 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } from "fastify-type-provider-zod"
 
+import { ChaptersGenerationError } from "#/errors/chapters-error.ts"
 import { mapDatabaseError } from "#/errors/database-error.ts"
 import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
 import type { ValidationErrorDetail, ValidationErrorResponse } from "#/schemas/error.schema.ts"
@@ -36,6 +37,15 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
     request.log.error({ err: error, cause: error.cause }, "Transcription generation error")
     return reply.code(502).send({
       error: "TRANSCRIPTION_FAILED",
+      message: error.message,
+      statusCode: 502
+    })
+  }
+
+  if (error instanceof ChaptersGenerationError) {
+    request.log.error({ err: error, cause: error.cause }, "Chapters generation error")
+    return reply.code(502).send({
+      error: "CHAPTERS_FAILED",
       message: error.message,
       statusCode: 502
     })
