@@ -28,6 +28,9 @@ export const errorResponseSchema = z
   })
   .meta({ id: "ErrorResponse", description: "Formato padrão das respostas de erro da API." })
 
+// O 400 pode vir da validação Zod ou de outras origens (JSON malformado, erros de banco mapeados)
+export const badRequestResponseSchema = z.union([validationErrorResponseSchema, errorResponseSchema])
+
 export type ValidationErrorDetail = z.infer<typeof validationErrorDetailSchema>
 export type ValidationErrorResponse = z.infer<typeof validationErrorResponseSchema>
 export type ErrorResponse = z.infer<typeof errorResponseSchema>

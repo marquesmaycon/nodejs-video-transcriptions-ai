@@ -3,7 +3,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 
 import { db } from "../db/index.ts"
 import { videos } from "../db/schema.ts"
-import { errorResponseSchema, validationErrorResponseSchema } from "../schemas/error.schema.ts"
+import { badRequestResponseSchema, errorResponseSchema } from "../schemas/error.schema.ts"
 import { createVideoBodySchema, videoParamsSchema, videoV2ListSchema, videoV2Schema } from "../schemas/video.schema.ts"
 import { buildVideoValues, toVideoV2, videoNotFoundResponse } from "./video.mappers.ts"
 
@@ -41,7 +41,7 @@ export const videoV2Routes: FastifyPluginAsyncZod = async (app) => {
         params: videoParamsSchema,
         response: {
           200: videoV2Schema.describe("Vídeo encontrado."),
-          400: validationErrorResponseSchema.describe("Dados da requisição inválidos."),
+          400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
           401: errorResponseSchema.describe("Acesso não autorizado."),
           404: errorResponseSchema.describe("Vídeo não encontrado."),
           500: errorResponseSchema.describe("Erro interno do servidor.")
@@ -70,7 +70,7 @@ export const videoV2Routes: FastifyPluginAsyncZod = async (app) => {
         body: createVideoBodySchema,
         response: {
           201: videoV2Schema.describe("Vídeo cadastrado."),
-          400: validationErrorResponseSchema.describe("Dados da requisição inválidos."),
+          400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
           401: errorResponseSchema.describe("Acesso não autorizado."),
           500: errorResponseSchema.describe("Erro interno do servidor.")
         }
