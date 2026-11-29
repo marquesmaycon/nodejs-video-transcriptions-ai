@@ -26,6 +26,8 @@ export const videoTranscriptions = pgTable("video_transcriptions", {
     .$defaultFn(() => nanoid()),
   video_id: text()
     .notNull()
+    // Um vídeo possui no máximo uma transcrição
+    .unique()
     .references(() => videos.id, { onDelete: "cascade" }),
   content: text().notNull(),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),

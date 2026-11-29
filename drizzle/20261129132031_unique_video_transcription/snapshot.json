@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4f3a085d-b57b-4e83-ab9a-f63676ce8db4",
+  "prevIds": [
+    "9ece9748-1abb-4352-a12f-17ddc8122ec9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "video_transcriptions"
+      ],
+      "writes": [
+        "s|uq|public.video_transcriptions.video_transcriptions_video_id_key",
+        "n|uq|public.video_transcriptions.video_transcriptions_video_id_key",
+        "e|uq|public.video_transcriptions.video_transcriptions_video_id_key",
+        "n|con|public.video_transcriptions.video_transcriptions_video_id_key",
+        "n|rel|public.video_transcriptions_video_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.video_transcriptions",
+        "n|sch|public",
+        "n|col|public.video_transcriptions.video_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "video_transcriptions",
+        "name": "video_transcriptions_video_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "video_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

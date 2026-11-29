@@ -1,0 +1,1 @@
+ALTER TABLE "video_transcriptions" ADD CONSTRAINT "video_transcriptions_video_id_key" UNIQUE("video_id");
