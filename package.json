@@ -2,18 +2,18 @@
   "name": "nodejs-video-transcriptions-ai",
   "version": "1.0.0",
   "scripts": {
-    "dev": "node --watch src/server.ts",
+    "dev": "node --conditions=development --watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "prepare": "husky",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "node --env-file=.env.test --test --test-concurrency=1 --test-global-setup=test/setup/global-setup.ts \"test/**/*.test.ts\"",
-    "test:unit": "node --test \"test/unit/**/*.test.ts\"",
-    "test:integration": "node --env-file=.env.test --test --test-concurrency=1 --test-global-setup=test/setup/global-setup.ts \"test/integration/**/*.test.ts\"",
-    "test:e2e": "node --env-file=.env.test --test --test-concurrency=1 --test-global-setup=test/setup/global-setup.ts \"test/e2e/**/*.test.ts\"",
-    "test:coverage": "node --env-file=.env.test --test --test-concurrency=1 --test-global-setup=test/setup/global-setup.ts --experimental-test-coverage --test-coverage-include=\"src/**\" \"test/**/*.test.ts\"",
+    "test": "node --conditions=development --env-file=.env.test --test --test-concurrency=1 --test-global-setup=test/setup/global-setup.ts \"test/**/*.test.ts\"",
+    "test:unit": "node --conditions=development --test \"test/unit/**/*.test.ts\"",
+    "test:integration": "node --conditions=development --env-file=.env.test --test --test-concurrency=1 --test-global-setup=test/setup/global-setup.ts \"test/integration/**/*.test.ts\"",
+    "test:e2e": "node --conditions=development --env-file=.env.test --test --test-concurrency=1 --test-global-setup=test/setup/global-setup.ts \"test/e2e/**/*.test.ts\"",
+    "test:coverage": "node --conditions=development --env-file=.env.test --test --test-concurrency=1 --test-global-setup=test/setup/global-setup.ts --experimental-test-coverage --test-coverage-include=\"src/**\" \"test/**/*.test.ts\"",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
@@ -48,6 +48,13 @@
     "typescript": "^7.0.2"
   },
   "type": "module",
+  "imports": {
+    "#/*.ts": {
+      "types": "./src/*.ts",
+      "development": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "lint-staged": {
     "*.{ts,js,json}": "biome check --write --no-errors-on-unmatched"
   }
