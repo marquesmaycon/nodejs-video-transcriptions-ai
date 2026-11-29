@@ -1,15 +1,11 @@
 import { z } from "zod"
 
-const YOUTUBE_URL_REGEX =
-  /^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)[\w-]{11}(?:[?&#].*)?$/
-
 export const createVideoBodySchema = z
   .object({
     url: z
-      .url({ error: 'O campo "url" deve ser uma URL válida.' })
-      .regex(YOUTUBE_URL_REGEX, { error: 'O campo "url" deve ser uma URL válida do YouTube.' })
-      .describe("URL do vídeo do YouTube (watch, youtu.be, embed, shorts ou live).")
-      .meta({ example: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" })
+      .url({ protocol: /^https?$/, error: 'O campo "url" deve ser uma URL http(s) válida.' })
+      .describe("URL pública do vídeo (http ou https).")
+      .meta({ example: "https://example.com/videos/dQw4w9WgXcQ" })
   })
   .meta({ id: "CreateVideoBody" })
 
@@ -29,7 +25,7 @@ export const videoV2Schema = z
     video_url: z
       .string()
       .describe("URL do vídeo informada na criação.")
-      .meta({ example: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }),
+      .meta({ example: "https://example.com/videos/dQw4w9WgXcQ" }),
     video_id: z.string().describe("ID do vídeo na plataforma de origem.").meta({ example: "dQw4w9WgXcQ" }),
     created_at: z.date().describe("Data de criação (ISO 8601)."),
     updated_at: z.date().describe("Data da última atualização (ISO 8601).")

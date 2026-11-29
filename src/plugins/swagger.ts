@@ -51,7 +51,7 @@ export async function registerSwagger(app: FastifyInstance) {
       openapi: "3.1.0",
       info: {
         title: "Videos AI API",
-        description: "API para cadastrar e consultar vídeos do YouTube e suas transcrições.",
+        description: "API para cadastrar e consultar vídeos e suas transcrições.",
         version: "1.0.0"
       },
       tags: [{ name: "Videos", description: "Cadastro, listagem e detalhe de vídeos." }]

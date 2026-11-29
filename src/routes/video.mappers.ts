@@ -1,6 +1,6 @@
 import type { NewVideo, Video } from "../db/schema.ts"
 import type { ErrorResponse } from "../schemas/error.schema.ts"
-import { extractYoutubeId } from "../utils/extract-youtube-id.ts"
+import { extractVideoId } from "../utils/extract-video-id.ts"
 
 export const videoNotFoundResponse: ErrorResponse = {
   error: "NOT_FOUND",
@@ -12,7 +12,7 @@ export function buildVideoValues(url: string): NewVideo {
   return {
     content: "Transcrição fake gerada para o vídeo.",
     video_url: url,
-    video_id: extractYoutubeId(url)
+    video_id: extractVideoId(url)
   }
 }
 
