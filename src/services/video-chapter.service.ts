@@ -13,6 +13,7 @@ import {
   rawChapterSchema,
   type TranscriptionSegment
 } from "#/schemas/domain.schema.ts"
+import { byStartSeconds } from "#/utils/by-start-seconds.ts"
 import { formatTimestamp } from "#/utils/format-timestamp.ts"
 
 const chaptersOutputSchema = z.object({ chapters: z.array(rawChapterSchema) })
@@ -34,7 +35,7 @@ export function normalizeChapters(rawChapters: RawChapter[], lastSegmentStart: n
       start_seconds: Math.min(chapter.start_seconds, lastSegmentStart)
     }))
     .filter((chapter) => chapter.title.length > 0)
-    .sort((a, b) => a.start_seconds - b.start_seconds)
+    .sort(byStartSeconds)
 
   const unique = sorted.filter(
     (chapter, index) => index === 0 || chapter.start_seconds !== sorted[index - 1]?.start_seconds

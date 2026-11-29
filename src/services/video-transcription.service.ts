@@ -7,6 +7,7 @@ import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
 import { buildPrompt } from "#/mastra/build-prompt.ts"
 import { mastra } from "#/mastra/index.ts"
 import { type TranscriptionSegment, transcriptionSegmentSchema } from "#/schemas/domain.schema.ts"
+import { byStartSeconds } from "#/utils/by-start-seconds.ts"
 
 /** Texto salvo em `content` quando o vídeo não tem fala. */
 export const NO_SPEECH_CONTENT = "[SEM FALA]"
@@ -23,7 +24,7 @@ function toGeneratedTranscription(rawSegments: TranscriptionSegment[]): Generate
   const segments = rawSegments
     .map((segment) => ({ start_seconds: segment.start_seconds, text: segment.text.trim() }))
     .filter((segment) => segment.text.length > 0)
-    .sort((a, b) => a.start_seconds - b.start_seconds)
+    .sort(byStartSeconds)
 
   const content = segments.length > 0 ? segments.map((segment) => segment.text).join("\n\n") : NO_SPEECH_CONTENT
 
