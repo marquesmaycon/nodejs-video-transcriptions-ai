@@ -1,0 +1,77 @@
+import { createStep, createWorkflow } from "@mastra/core/workflows"
+import { z } from "zod"
+
+import { generatedChapterSchema } from "#/modules/chapters/chapter.domain.ts"
+import { videoChapterService } from "#/modules/chapters/chapter.service.ts"
+import { transcriptionSegmentSchema } from "#/modules/transcriptions/transcription.domain.ts"
+import { videoTranscriptionService } from "#/modules/transcriptions/transcription.service.ts"
+import { captureStepError } from "#/shared/ai/step-errors.ts"
+
+// Contratos entre os steps: a saída de cada um é a entrada do seguinte
+const workflowInputSchema = z.object({ videoId: z.string(), videoUrl: z.string() })
+const videoSegmentsSchema = z.object({ videoId: z.string(), segments: z.array(transcriptionSegmentSchema) })
+const videoChaptersSchema = z.object({ videoId: z.string(), chapters: z.array(generatedChapterSchema) })
+const workflowOutputSchema = z.object({ chapterIds: z.array(z.string()) })
+
+/** Lê a transcrição do vídeo; gera e salva se não existir, ou regera se for antiga (sem tempos). */
+const ensureTranscriptionStep = createStep({
+  id: "ensure-transcription",
+  inputSchema: workflowInputSchema,
+  outputSchema: videoSegmentsSchema,
+  execute: async ({ inputData, runId }) =>
+    captureStepError(runId, async () => {
+      const { videoId, videoUrl } = inputData
+      const existing = await videoTranscriptionService.findByVideoId(videoId)
+
+      if (existing?.segments) {
+        return { videoId, segments: existing.segments }
+      }
+
+      const generated = await videoTranscriptionService.generate(videoUrl)
+      if (existing) {
+        await videoTranscriptionService.update(videoId, generated)
+      } else {
+        await videoTranscriptionService.create(videoId, generated)
+      }
+
+      return { videoId, segments: generated.segments }
+    })
+})
+
+const generateChaptersStep = createStep({
+  id: "generate-chapters",
+  inputSchema: videoSegmentsSchema,
+  outputSchema: videoChaptersSchema,
+  execute: async ({ inputData, runId }) =>
+    captureStepError(runId, async () => ({
+      videoId: inputData.videoId,
+      chapters: await videoChapterService.generate(inputData.segments)
+    }))
+})
+
+const saveChaptersStep = createStep({
+  id: "save-chapters",
+  inputSchema: videoChaptersSchema,
+  outputSchema: workflowOutputSchema,
+  execute: async ({ inputData, runId }) =>
+    captureStepError(runId, async () => {
+      const rows = await videoChapterService.createMany(inputData.videoId, inputData.chapters)
+      return { chapterIds: rows.map((row) => row.id) }
+    })
+})
+
+/**
+ * Transcrição (com tempos) → capítulos → persistência, em cadeia.
+ * Importe sempre via `mastra.getWorkflow("videoChaptersWorkflow")`, nunca este arquivo direto:
+ * os services importam o `mastra`, e importar o workflow primeiro criaria um ciclo de inicialização.
+ */
+export const videoChaptersWorkflow = createWorkflow({
+  id: "video-chapters",
+  description: "Garante a transcrição com tempos de um vídeo, gera os capítulos com IA e os salva.",
+  inputSchema: workflowInputSchema,
+  outputSchema: workflowOutputSchema
+})
+  .then(ensureTranscriptionStep)
+  .then(generateChaptersStep)
+  .then(saveChaptersStep)
+  .commit()
