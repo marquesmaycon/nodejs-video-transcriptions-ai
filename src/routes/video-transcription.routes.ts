@@ -7,7 +7,7 @@ import {
   videoNotFoundResponse
 } from "#/errors/error-responses.ts"
 import { toVideoTranscription } from "#/mappers/video-transcription.mapper.ts"
-import { badRequestResponseSchema, errorResponseSchema } from "#/schemas/error.schema.ts"
+import { errorResponseSchema, inputErrorResponses } from "#/schemas/error.schema.ts"
 import { videoParamsSchema } from "#/schemas/video.schema.ts"
 import { videoTranscriptionSchema } from "#/schemas/video-transcription.schema.ts"
 import { videoService } from "#/services/video.service.ts"
@@ -25,10 +25,8 @@ export const videoTranscriptionRoutes: FastifyPluginAsyncZod = async (app) => {
         params: videoParamsSchema,
         response: {
           200: videoTranscriptionSchema.describe("Transcrição encontrada."),
-          400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
-          401: errorResponseSchema.describe("Acesso não autorizado."),
-          404: errorResponseSchema.describe("Vídeo ou transcrição não encontrados."),
-          500: errorResponseSchema.describe("Erro interno do servidor.")
+          ...inputErrorResponses,
+          404: errorResponseSchema.describe("Vídeo ou transcrição não encontrados.")
         }
       }
     },
@@ -57,11 +55,9 @@ export const videoTranscriptionRoutes: FastifyPluginAsyncZod = async (app) => {
         params: videoParamsSchema,
         response: {
           201: videoTranscriptionSchema.describe("Transcrição gerada."),
-          400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
-          401: errorResponseSchema.describe("Acesso não autorizado."),
+          ...inputErrorResponses,
           404: errorResponseSchema.describe("Vídeo não encontrado."),
           409: errorResponseSchema.describe("O vídeo já possui uma transcrição."),
-          500: errorResponseSchema.describe("Erro interno do servidor."),
           502: errorResponseSchema.describe("Falha ao gerar a transcrição no provedor de IA.")
         }
       }
@@ -94,10 +90,8 @@ export const videoTranscriptionRoutes: FastifyPluginAsyncZod = async (app) => {
         params: videoParamsSchema,
         response: {
           204: z.null().describe("Transcrição removida."),
-          400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
-          401: errorResponseSchema.describe("Acesso não autorizado."),
-          404: errorResponseSchema.describe("Vídeo ou transcrição não encontrados."),
-          500: errorResponseSchema.describe("Erro interno do servidor.")
+          ...inputErrorResponses,
+          404: errorResponseSchema.describe("Vídeo ou transcrição não encontrados.")
         }
       }
     },

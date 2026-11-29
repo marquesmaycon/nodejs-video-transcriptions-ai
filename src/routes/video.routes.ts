@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 
 import { videoNotFoundResponse } from "#/errors/error-responses.ts"
 import { toVideo } from "#/mappers/video.mapper.ts"
-import { badRequestResponseSchema, errorResponseSchema } from "#/schemas/error.schema.ts"
+import { commonErrorResponses, errorResponseSchema, inputErrorResponses } from "#/schemas/error.schema.ts"
 import { createVideoBodySchema, videoListSchema, videoParamsSchema, videoSchema } from "#/schemas/video.schema.ts"
 import { videoService } from "#/services/video.service.ts"
 
@@ -17,8 +17,7 @@ export const videoRoutes: FastifyPluginAsyncZod = async (app) => {
         description: "Retorna todos os vídeos, ordenados do mais recente para o mais antigo.",
         response: {
           200: videoListSchema.describe("Lista de vídeos."),
-          401: errorResponseSchema.describe("Acesso não autorizado."),
-          500: errorResponseSchema.describe("Erro interno do servidor.")
+          ...commonErrorResponses
         }
       }
     },
@@ -40,10 +39,8 @@ export const videoRoutes: FastifyPluginAsyncZod = async (app) => {
         params: videoParamsSchema,
         response: {
           200: videoSchema.describe("Vídeo encontrado."),
-          400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
-          401: errorResponseSchema.describe("Acesso não autorizado."),
-          404: errorResponseSchema.describe("Vídeo não encontrado."),
-          500: errorResponseSchema.describe("Erro interno do servidor.")
+          ...inputErrorResponses,
+          404: errorResponseSchema.describe("Vídeo não encontrado.")
         }
       }
     },
@@ -70,9 +67,7 @@ export const videoRoutes: FastifyPluginAsyncZod = async (app) => {
         body: createVideoBodySchema,
         response: {
           201: videoSchema.describe("Vídeo cadastrado."),
-          400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
-          401: errorResponseSchema.describe("Acesso não autorizado."),
-          500: errorResponseSchema.describe("Erro interno do servidor.")
+          ...inputErrorResponses
         }
       }
     },

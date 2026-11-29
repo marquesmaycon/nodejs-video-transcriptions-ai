@@ -34,3 +34,15 @@ export const badRequestResponseSchema = z.union([validationErrorResponseSchema, 
 export type ValidationErrorDetail = z.infer<typeof validationErrorDetailSchema>
 export type ValidationErrorResponse = z.infer<typeof validationErrorResponseSchema>
 export type ErrorResponse = z.infer<typeof errorResponseSchema>
+
+/** Respostas de erro possíveis em qualquer rota autenticada. */
+export const commonErrorResponses = {
+  401: errorResponseSchema.describe("Acesso não autorizado."),
+  500: errorResponseSchema.describe("Erro interno do servidor.")
+}
+
+/** `commonErrorResponses` mais o 400, para rotas que recebem params ou body. */
+export const inputErrorResponses = {
+  ...commonErrorResponses,
+  400: badRequestResponseSchema.describe("Dados da requisição inválidos.")
+}

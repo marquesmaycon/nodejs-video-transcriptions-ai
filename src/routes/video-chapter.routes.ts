@@ -7,7 +7,7 @@ import {
   videoNotFoundResponse
 } from "#/errors/error-responses.ts"
 import { toVideoChapter } from "#/mappers/video-chapter.mapper.ts"
-import { badRequestResponseSchema, errorResponseSchema } from "#/schemas/error.schema.ts"
+import { errorResponseSchema, inputErrorResponses } from "#/schemas/error.schema.ts"
 import { videoParamsSchema } from "#/schemas/video.schema.ts"
 import { videoChapterListSchema } from "#/schemas/video-chapter.schema.ts"
 import { videoService } from "#/services/video.service.ts"
@@ -26,10 +26,8 @@ export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
         params: videoParamsSchema,
         response: {
           200: videoChapterListSchema.describe("Lista de capítulos."),
-          400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
-          401: errorResponseSchema.describe("Acesso não autorizado."),
-          404: errorResponseSchema.describe("Vídeo não encontrado."),
-          500: errorResponseSchema.describe("Erro interno do servidor.")
+          ...inputErrorResponses,
+          404: errorResponseSchema.describe("Vídeo não encontrado.")
         }
       }
     },
@@ -57,11 +55,9 @@ export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
         params: videoParamsSchema,
         response: {
           201: videoChapterListSchema.describe("Capítulos gerados."),
-          400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
-          401: errorResponseSchema.describe("Acesso não autorizado."),
+          ...inputErrorResponses,
           404: errorResponseSchema.describe("Vídeo não encontrado."),
           409: errorResponseSchema.describe("O vídeo já possui capítulos."),
-          500: errorResponseSchema.describe("Erro interno do servidor."),
           502: errorResponseSchema.describe("Falha ao gerar a transcrição ou os capítulos no provedor de IA.")
         }
       }
@@ -94,10 +90,8 @@ export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
         params: videoParamsSchema,
         response: {
           204: z.null().describe("Capítulos removidos."),
-          400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
-          401: errorResponseSchema.describe("Acesso não autorizado."),
-          404: errorResponseSchema.describe("Vídeo ou capítulos não encontrados."),
-          500: errorResponseSchema.describe("Erro interno do servidor.")
+          ...inputErrorResponses,
+          404: errorResponseSchema.describe("Vídeo ou capítulos não encontrados.")
         }
       }
     },
