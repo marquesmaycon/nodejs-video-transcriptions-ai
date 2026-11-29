@@ -6,6 +6,7 @@ import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { DatabaseError } from "pg"
 
 import { errorHandler } from "#/errors/error-handler.ts"
+import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
 
 function createContext() {
   const log = { error: mock.fn(), warn: mock.fn() }
@@ -107,5 +108,22 @@ describe("errorHandler", () => {
     })
     assert.equal(log.error.mock.callCount(), 1)
     assert.equal(log.warn.mock.callCount(), 0)
+  })
+
+  it("mapeia falhas na geração da transcrição para 502 e registra log de error", () => {
+    const { reply, handle, log } = createContext()
+    const error = new TranscriptionGenerationError("Falha ao gerar a transcrição do vídeo.", {
+      cause: new Error("quota exceeded")
+    })
+
+    handle(error as unknown as FastifyError)
+
+    assert.equal(reply.statusCode, 502)
+    assert.deepEqual(reply.payload, {
+      error: "TRANSCRIPTION_FAILED",
+      message: "Falha ao gerar a transcrição do vídeo.",
+      statusCode: 502
+    })
+    assert.equal(log.error.mock.callCount(), 1)
   })
 })
