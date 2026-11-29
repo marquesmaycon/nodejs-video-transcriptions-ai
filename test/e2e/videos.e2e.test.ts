@@ -4,7 +4,7 @@ import { after, before, beforeEach, describe, it } from "node:test"
 import { createTestApp, type TestApp } from "../helpers/app.ts"
 import { closeDatabase, resetDatabase } from "../helpers/database.ts"
 
-describe("API de vídeos v2 (e2e)", () => {
+describe("API de vídeos (e2e)", () => {
   let app: TestApp
 
   before(async () => {

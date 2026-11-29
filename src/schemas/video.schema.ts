@@ -18,7 +18,7 @@ export const videoParamsSchema = z.object({
     .meta({ example: "V1StGXR8_Z5jdHi6B-myT" })
 })
 
-export const videoV2Schema = z
+export const videoSchema = z
   .object({
     id: z.string().describe("Identificador único do vídeo.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),
     video_url: z
@@ -29,9 +29,9 @@ export const videoV2Schema = z
     created_at: z.date().describe("Data de criação (ISO 8601)."),
     updated_at: z.date().describe("Data da última atualização (ISO 8601).")
   })
-  .meta({ id: "VideoV2" })
+  .meta({ id: "Video" })
 
-export const videoV2ListSchema = z.array(videoV2Schema)
+export const videoListSchema = z.array(videoSchema)
 
 export type CreateVideoBody = z.infer<typeof createVideoBodySchema>
 export type VideoParams = z.infer<typeof videoParamsSchema>

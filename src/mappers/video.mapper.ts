@@ -1,12 +1,5 @@
 import type { NewVideo, Video } from "#/db/schema.ts"
-import type { ErrorResponse } from "#/schemas/error.schema.ts"
 import { extractVideoId } from "#/utils/extract-video-id.ts"
-
-export const videoNotFoundResponse: ErrorResponse = {
-  error: "NOT_FOUND",
-  message: "Vídeo não encontrado.",
-  statusCode: 404
-}
 
 export function buildVideoValues(url: string): NewVideo {
   return {
@@ -15,7 +8,7 @@ export function buildVideoValues(url: string): NewVideo {
   }
 }
 
-export function toVideoV2(row: Video) {
+export function toVideo(row: Video) {
   return {
     id: row.id,
     video_url: row.video_url,

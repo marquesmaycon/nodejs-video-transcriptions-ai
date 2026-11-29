@@ -4,7 +4,7 @@ import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from "fas
 import { errorHandler } from "#/errors/error-handler.ts"
 import { authenticate } from "#/middlewares/authenticate.ts"
 import { registerSwagger } from "#/plugins/swagger.ts"
-import { videoV2Routes } from "#/routes/video.v2.routes.ts"
+import { videoRoutes } from "#/routes/video.routes.ts"
 
 /**
  * Monta a aplicação com plugins e rotas, sem iniciar o servidor HTTP.
@@ -23,7 +23,7 @@ export async function buildApp(options: FastifyServerOptions = {}) {
   await app.register(
     async (api) => {
       api.addHook("onRequest", authenticate)
-      await api.register(videoV2Routes, { prefix: "/v2" })
+      await api.register(videoRoutes, { prefix: "/v2" })
     },
     { prefix: "/api" }
   )

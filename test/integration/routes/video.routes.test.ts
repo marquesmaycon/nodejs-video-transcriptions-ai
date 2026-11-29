@@ -8,7 +8,7 @@ import { closeDatabase, insertVideo, resetDatabase } from "../../helpers/databas
 import { db } from "#/db/index.ts"
 import { videos } from "#/db/schema.ts"
 
-describe("rotas de vídeos v2 (integração)", () => {
+describe("rotas de vídeos (integração)", () => {
   let app: TestApp
 
   before(async () => {
@@ -128,7 +128,7 @@ describe("rotas de vídeos v2 (integração)", () => {
       )
     })
 
-    it("serializa os vídeos no formato da API v2", async () => {
+    it("serializa os vídeos no formato da API", async () => {
       const video = await insertVideo()
 
       const response = await app.inject({ method: "GET", url: "/api/v2/videos" })

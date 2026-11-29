@@ -2,9 +2,9 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import type { Video } from "#/db/schema.ts"
-import { buildVideoValues, toVideoV2, videoNotFoundResponse } from "#/routes/video.mappers.ts"
+import { buildVideoValues, toVideo } from "#/mappers/video.mapper.ts"
 
-describe("video.mappers", () => {
+describe("video.mapper", () => {
   describe("buildVideoValues", () => {
     it("monta os valores de inserção com a URL e o ID extraído", () => {
       assert.deepEqual(buildVideoValues("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), {
@@ -14,8 +14,8 @@ describe("video.mappers", () => {
     })
   })
 
-  describe("toVideoV2", () => {
-    it("mapeia a linha do banco para o formato da API v2", () => {
+  describe("toVideo", () => {
+    it("mapeia a linha do banco para o formato da API", () => {
       const created_at = new Date("2026-01-01T00:00:00.000Z")
       const updated_at = new Date("2026-01-02T00:00:00.000Z")
       const row: Video = {
@@ -26,7 +26,7 @@ describe("video.mappers", () => {
         updated_at
       }
 
-      assert.deepEqual(toVideoV2(row), {
+      assert.deepEqual(toVideo(row), {
         id: "vid_1",
         video_url: "https://example.com/videos/abc123",
         video_id: "abc123",
@@ -45,17 +45,7 @@ describe("video.mappers", () => {
         coluna_interna: "segredo"
       } as Video
 
-      assert.ok(!("coluna_interna" in toVideoV2(row)))
-    })
-  })
-
-  describe("videoNotFoundResponse", () => {
-    it("segue o formato padrão de erro 404", () => {
-      assert.deepEqual(videoNotFoundResponse, {
-        error: "NOT_FOUND",
-        message: "Vídeo não encontrado.",
-        statusCode: 404
-      })
+      assert.ok(!("coluna_interna" in toVideo(row)))
     })
   })
 })
