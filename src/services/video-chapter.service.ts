@@ -4,6 +4,7 @@ import { z } from "zod"
 import { db } from "#/db/index.ts"
 import { type TranscriptionSegment, type Video, videoChapters } from "#/db/schema.ts"
 import { ChaptersGenerationError } from "#/errors/chapters-error.ts"
+import { buildPrompt } from "#/mastra/build-prompt.ts"
 import { mastra } from "#/mastra/index.ts"
 import { takeStepError } from "#/mastra/workflows/step-errors.ts"
 import { formatTimestamp } from "#/utils/format-timestamp.ts"
@@ -120,7 +121,7 @@ export const videoChapterService = {
     let rawChapters: RawChapter[] | undefined
     try {
       const result = await agent.generate(
-        [{ role: "user", content: `Divida esta transcrição em capítulos:\n\n${formatSegmentsForPrompt(segments)}` }],
+        buildPrompt(`Divida esta transcrição em capítulos:\n\n${formatSegmentsForPrompt(segments)}`),
         { structuredOutput: { schema: chaptersOutputSchema } }
       )
       rawChapters = result.object?.chapters

@@ -4,6 +4,7 @@ import { z } from "zod"
 import { db } from "#/db/index.ts"
 import { type TranscriptionSegment, videoTranscriptions } from "#/db/schema.ts"
 import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
+import { buildPrompt } from "#/mastra/build-prompt.ts"
 import { mastra } from "#/mastra/index.ts"
 
 /** Texto salvo em `content` quando o vídeo não tem fala. */
@@ -83,15 +84,9 @@ export const videoTranscriptionService = {
     let segments: TranscriptionSegment[] | undefined
     try {
       const result = await agent.generate(
-        [
-          {
-            role: "user",
-            content: [
-              { type: "file", data: new URL(videoUrl), mediaType: "video/mp4" },
-              { type: "text", text: "Transcreva a fala deste vídeo, dividida em segmentos com marcação de tempo." }
-            ]
-          }
-        ],
+        buildPrompt("Transcreva a fala deste vídeo, dividida em segmentos com marcação de tempo.", {
+          files: [{ url: videoUrl, mediaType: "video/mp4" }]
+        }),
         { structuredOutput: { schema: transcriptionOutputSchema } }
       )
       segments = result.object?.segments
