@@ -1,6 +1,6 @@
-import type { NewVideo, Video } from "../db/schema.ts"
-import type { ErrorResponse } from "../schemas/error.schema.ts"
-import { extractVideoId } from "../utils/extract-video-id.ts"
+import type { NewVideo, Video } from "#/db/schema.ts"
+import type { ErrorResponse } from "#/schemas/error.schema.ts"
+import { extractVideoId } from "#/utils/extract-video-id.ts"
 
 export const videoNotFoundResponse: ErrorResponse = {
   error: "NOT_FOUND",

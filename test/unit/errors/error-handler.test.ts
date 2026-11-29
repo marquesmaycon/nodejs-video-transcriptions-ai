@@ -5,7 +5,7 @@ import { DrizzleQueryError } from "drizzle-orm"
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { DatabaseError } from "pg"
 
-import { errorHandler } from "../../../src/errors/error-handler.ts"
+import { errorHandler } from "#/errors/error-handler.ts"
 
 function createContext() {
   const log = { error: mock.fn(), warn: mock.fn() }

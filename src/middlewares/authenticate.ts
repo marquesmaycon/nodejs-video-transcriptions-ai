@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify"
 
-import type { User } from "../db/schema.ts"
+import type { User } from "#/db/schema.ts"
 
 const mockUser: User = {
   id: "usr_mock_0001",

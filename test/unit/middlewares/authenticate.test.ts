@@ -3,7 +3,7 @@ import { describe, it, mock } from "node:test"
 
 import type { FastifyReply, FastifyRequest } from "fastify"
 
-import { authenticate } from "../../../src/middlewares/authenticate.ts"
+import { authenticate } from "#/middlewares/authenticate.ts"
 
 describe("authenticate", () => {
   it("injeta o usuário resolvido na requisição", async () => {

@@ -1,4 +1,4 @@
-import type { User } from "../db/schema.ts"
+import type { User } from "#/db/schema.ts"
 
 declare module "fastify" {
   interface FastifyRequest {

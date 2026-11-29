@@ -1,8 +1,8 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } from "fastify-type-provider-zod"
 
-import type { ValidationErrorDetail, ValidationErrorResponse } from "../schemas/error.schema.ts"
-import { mapDatabaseError } from "./database-error.ts"
+import { mapDatabaseError } from "#/errors/database-error.ts"
+import type { ValidationErrorDetail, ValidationErrorResponse } from "#/schemas/error.schema.ts"
 
 export function errorHandler(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
   if (hasZodFastifySchemaValidationErrors(error)) {

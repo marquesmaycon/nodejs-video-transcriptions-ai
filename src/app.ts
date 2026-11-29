@@ -1,10 +1,10 @@
 import Fastify, { type FastifyServerOptions } from "fastify"
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from "fastify-type-provider-zod"
 
-import { errorHandler } from "./errors/error-handler.ts"
-import { authenticate } from "./middlewares/authenticate.ts"
-import { registerSwagger } from "./plugins/swagger.ts"
-import { videoV2Routes } from "./routes/video.v2.routes.ts"
+import { errorHandler } from "#/errors/error-handler.ts"
+import { authenticate } from "#/middlewares/authenticate.ts"
+import { registerSwagger } from "#/plugins/swagger.ts"
+import { videoV2Routes } from "#/routes/video.v2.routes.ts"
 
 /**
  * Monta a aplicação com plugins e rotas, sem iniciar o servidor HTTP.

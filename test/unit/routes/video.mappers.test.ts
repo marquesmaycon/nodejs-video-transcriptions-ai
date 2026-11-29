@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import type { Video } from "../../../src/db/schema.ts"
-import { buildVideoValues, toVideoV2, videoNotFoundResponse } from "../../../src/routes/video.mappers.ts"
+import type { Video } from "#/db/schema.ts"
+import { buildVideoValues, toVideoV2, videoNotFoundResponse } from "#/routes/video.mappers.ts"
 
 describe("video.mappers", () => {
   describe("buildVideoValues", () => {

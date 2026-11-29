@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { extractVideoId } from "../../../src/utils/extract-video-id.ts"
+import { extractVideoId } from "#/utils/extract-video-id.ts"
 
 describe("extractVideoId", () => {
   it("usa o parâmetro `v` da query string quando presente", () => {

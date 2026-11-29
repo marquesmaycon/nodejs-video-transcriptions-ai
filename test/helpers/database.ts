@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm"
 
-import { db } from "../../src/db/index.ts"
-import { type NewVideo, videos } from "../../src/db/schema.ts"
 import { assertTestDatabase } from "./assert-test-database.ts"
+import { db } from "#/db/index.ts"
+import { type NewVideo, videos } from "#/db/schema.ts"
 
 export async function resetDatabase() {
   assertTestDatabase(process.env.DATABASE_URL)

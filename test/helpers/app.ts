@@ -1,4 +1,4 @@
-import { buildApp } from "../../src/app.ts"
+import { buildApp } from "#/app.ts"
 
 export type TestApp = Awaited<ReturnType<typeof buildApp>>
 

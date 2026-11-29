@@ -1,5 +1,5 @@
-import { buildApp } from "./app.ts"
-import { env } from "./env.ts"
+import { buildApp } from "#/app.ts"
+import { env } from "#/env.ts"
 
 const start = async () => {
   let app: Awaited<ReturnType<typeof buildApp>> | undefined

@@ -1,11 +1,11 @@
 import { desc, eq } from "drizzle-orm"
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 
-import { db } from "../db/index.ts"
-import { videos } from "../db/schema.ts"
-import { badRequestResponseSchema, errorResponseSchema } from "../schemas/error.schema.ts"
-import { createVideoBodySchema, videoParamsSchema, videoV2ListSchema, videoV2Schema } from "../schemas/video.schema.ts"
-import { buildVideoValues, toVideoV2, videoNotFoundResponse } from "./video.mappers.ts"
+import { db } from "#/db/index.ts"
+import { videos } from "#/db/schema.ts"
+import { buildVideoValues, toVideoV2, videoNotFoundResponse } from "#/routes/video.mappers.ts"
+import { badRequestResponseSchema, errorResponseSchema } from "#/schemas/error.schema.ts"
+import { createVideoBodySchema, videoParamsSchema, videoV2ListSchema, videoV2Schema } from "#/schemas/video.schema.ts"
 
 export const videoV2Routes: FastifyPluginAsyncZod = async (app) => {
   app.get(

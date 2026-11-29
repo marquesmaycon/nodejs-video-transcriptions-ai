@@ -4,7 +4,7 @@ import { describe, it } from "node:test"
 import { DrizzleQueryError } from "drizzle-orm"
 import { DatabaseError } from "pg"
 
-import { mapDatabaseError } from "../../../src/errors/database-error.ts"
+import { mapDatabaseError } from "#/errors/database-error.ts"
 
 const QUERY = 'select * from "videos"'
 

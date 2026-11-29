@@ -3,10 +3,10 @@ import { after, before, beforeEach, describe, it } from "node:test"
 
 import { eq } from "drizzle-orm"
 
-import { db } from "../../../src/db/index.ts"
-import { videos } from "../../../src/db/schema.ts"
 import { createTestApp, type TestApp } from "../../helpers/app.ts"
 import { closeDatabase, insertVideo, resetDatabase } from "../../helpers/database.ts"
+import { db } from "#/db/index.ts"
+import { videos } from "#/db/schema.ts"
 
 describe("rotas de vídeos v2 (integração)", () => {
   let app: TestApp

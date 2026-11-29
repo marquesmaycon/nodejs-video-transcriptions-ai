@@ -1,7 +1,7 @@
 import { DrizzleQueryError } from "drizzle-orm"
 import { DatabaseError } from "pg"
 
-import type { ErrorResponse } from "../schemas/error.schema.ts"
+import type { ErrorResponse } from "#/schemas/error.schema.ts"
 
 type MappedDatabaseError = ErrorResponse & {
   // Detalhes extras do Postgres, usados só no log (nunca enviados ao cliente)
