@@ -5,6 +5,7 @@ import { errorHandler } from "#/errors/error-handler.ts"
 import { authenticate } from "#/middlewares/authenticate.ts"
 import { registerSwagger } from "#/plugins/swagger.ts"
 import { videoRoutes } from "#/routes/video.routes.ts"
+import { videoTranscriptionRoutes } from "#/routes/video-transcription.routes.ts"
 
 /**
  * Monta a aplicação com plugins e rotas, sem iniciar o servidor HTTP.
@@ -24,6 +25,7 @@ export async function buildApp(options: FastifyServerOptions = {}) {
     async (api) => {
       api.addHook("onRequest", authenticate)
       await api.register(videoRoutes, { prefix: "/v2" })
+      await api.register(videoTranscriptionRoutes, { prefix: "/v2" })
     },
     { prefix: "/api" }
   )
