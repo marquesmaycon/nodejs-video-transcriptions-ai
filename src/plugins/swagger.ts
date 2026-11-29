@@ -50,11 +50,11 @@ export async function registerSwagger(app: FastifyInstance) {
     openapi: {
       openapi: "3.1.0",
       info: {
-        title: "Video Transcriptions AI API",
-        description: "API para gerar e consultar transcrições de vídeos do YouTube.",
+        title: "Videos AI API",
+        description: "API para cadastrar e consultar vídeos do YouTube e suas transcrições.",
         version: "1.0.0"
       },
-      tags: [{ name: "Transcriptions", description: "Criação e listagem de transcrições de vídeos." }]
+      tags: [{ name: "Videos", description: "Cadastro, listagem e detalhe de vídeos." }]
     },
     // Converte os schemas Zod das rotas em JSON Schema
     transform: jsonSchemaTransform,

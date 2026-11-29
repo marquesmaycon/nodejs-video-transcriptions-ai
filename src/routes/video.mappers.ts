@@ -1,10 +1,10 @@
-import type { NewTranscription, Transcription } from "../db/schema.ts"
+import type { NewVideo, Video } from "../db/schema.ts"
 import type { ErrorResponse } from "../schemas/error.schema.ts"
 import { extractYoutubeId } from "../utils/extract-youtube-id.ts"
 
-export const transcriptionNotFoundResponse: ErrorResponse = {
+export const videoNotFoundResponse: ErrorResponse = {
   error: "NOT_FOUND",
-  message: "Transcrição não encontrada.",
+  message: "Vídeo não encontrado.",
   statusCode: 404
 }
 
@@ -12,7 +12,7 @@ export const transcriptionNotFoundResponse: ErrorResponse = {
  * Migração youtube_* → video_* (fase "expand"): toda escrita grava nas colunas
  * legadas e nas novas, independente da versão da API.
  */
-export function buildTranscriptionValues(url: string): NewTranscription {
+export function buildVideoValues(url: string): NewVideo {
   const videoId = extractYoutubeId(url)
 
   return {
@@ -25,7 +25,7 @@ export function buildTranscriptionValues(url: string): NewTranscription {
 }
 
 /** Contrato v1: expõe apenas youtube_* (colunas NOT NULL, sempre preenchidas). */
-export function toTranscriptionV1(row: Transcription) {
+export function toVideoV1(row: Video) {
   return {
     id: row.id,
     content: row.content,
@@ -37,7 +37,7 @@ export function toTranscriptionV1(row: Transcription) {
 }
 
 /** Contrato v2: expõe apenas video_*, com fallback para as colunas legadas. */
-export function toTranscriptionV2(row: Transcription) {
+export function toVideoV2(row: Video) {
   return {
     id: row.id,
     content: row.content,

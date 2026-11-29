@@ -1,0 +1,41 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d3bb3e60-9fa3-47a7-a3d2-eaf9e567b4c0",
+  "prevIds": [
+    "ab672fc9-fb3f-4164-90e2-2a730d0ca89d"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "transcriptions"
+      ],
+      "writes": [
+        "s|tbl|public.transcriptions",
+        "n|tbl|public.transcriptions",
+        "n|rel|public.transcriptions",
+        "n|type|public.transcriptions",
+        "s|tbl|public.videos",
+        "n|tbl|public.videos",
+        "n|rel|public.videos",
+        "n|type|public.videos"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"transcriptions\"]",
+      "set": {
+        "name": "videos"
+      }
+    }
+  ]
+}

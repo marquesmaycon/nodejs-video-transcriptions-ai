@@ -3,7 +3,7 @@ import { z } from "zod"
 const YOUTUBE_URL_REGEX =
   /^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)[\w-]{11}(?:[?&#].*)?$/
 
-export const createTranscriptionBodySchema = z
+export const createVideoBodySchema = z
   .object({
     url: z
       .url({ error: 'O campo "url" deve ser uma URL válida.' })
@@ -11,20 +11,20 @@ export const createTranscriptionBodySchema = z
       .describe("URL do vídeo do YouTube (watch, youtu.be, embed, shorts ou live).")
       .meta({ example: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" })
   })
-  .meta({ id: "CreateTranscriptionBody" })
+  .meta({ id: "CreateVideoBody" })
 
 // Sem .meta({ id }): o @fastify/swagger não resolve $ref em params/querystring
-export const transcriptionParamsSchema = z.object({
+export const videoParamsSchema = z.object({
   id: z
     .string()
     .min(1, { error: 'O parâmetro "id" é obrigatório.' })
-    .describe("Identificador único da transcrição.")
+    .describe("Identificador único do vídeo.")
     .meta({ example: "V1StGXR8_Z5jdHi6B-myT" })
 })
 
-export const transcriptionSchema = z
+export const videoSchema = z
   .object({
-    id: z.string().describe("Identificador único da transcrição.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),
+    id: z.string().describe("Identificador único do vídeo.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),
     content: z.string().describe("Texto transcrito do vídeo."),
     youtube_url: z
       .string()
@@ -34,13 +34,13 @@ export const transcriptionSchema = z
     created_at: z.date().describe("Data de criação (ISO 8601)."),
     updated_at: z.date().describe("Data da última atualização (ISO 8601).")
   })
-  .meta({ id: "Transcription" })
+  .meta({ id: "Video" })
 
-export const transcriptionListSchema = z.array(transcriptionSchema)
+export const videoListSchema = z.array(videoSchema)
 
-export const transcriptionV2Schema = z
+export const videoV2Schema = z
   .object({
-    id: z.string().describe("Identificador único da transcrição.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),
+    id: z.string().describe("Identificador único do vídeo.").meta({ example: "V1StGXR8_Z5jdHi6B-myT" }),
     content: z.string().describe("Texto transcrito do vídeo."),
     video_url: z
       .string()
@@ -50,9 +50,9 @@ export const transcriptionV2Schema = z
     created_at: z.date().describe("Data de criação (ISO 8601)."),
     updated_at: z.date().describe("Data da última atualização (ISO 8601).")
   })
-  .meta({ id: "TranscriptionV2" })
+  .meta({ id: "VideoV2" })
 
-export const transcriptionV2ListSchema = z.array(transcriptionV2Schema)
+export const videoV2ListSchema = z.array(videoV2Schema)
 
-export type CreateTranscriptionBody = z.infer<typeof createTranscriptionBodySchema>
-export type TranscriptionParams = z.infer<typeof transcriptionParamsSchema>
+export type CreateVideoBody = z.infer<typeof createVideoBodySchema>
+export type VideoParams = z.infer<typeof videoParamsSchema>

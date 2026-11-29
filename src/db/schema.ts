@@ -7,7 +7,7 @@ export const users = pgTable("users", {
   email: text().notNull().unique()
 })
 
-export const transcriptions = pgTable("transcriptions", {
+export const videos = pgTable("videos", {
   id: text()
     .primaryKey()
     .$defaultFn(() => nanoid()),
@@ -25,5 +25,5 @@ export const transcriptions = pgTable("transcriptions", {
 })
 
 export type User = typeof users.$inferSelect
-export type Transcription = typeof transcriptions.$inferSelect
-export type NewTranscription = typeof transcriptions.$inferInsert
+export type Video = typeof videos.$inferSelect
+export type NewVideo = typeof videos.$inferInsert
