@@ -3,7 +3,7 @@ import scalarApiReference from "@scalar/fastify-api-reference"
 import type { FastifyInstance } from "fastify"
 import { jsonSchemaTransform, jsonSchemaTransformObject } from "fastify-type-provider-zod"
 
-export const DOCS_ROUTE_PREFIX = "/docs"
+export const DOCS_ROUTE_PREFIX = "/api/docs"
 
 type TransformObject = typeof jsonSchemaTransformObject
 
