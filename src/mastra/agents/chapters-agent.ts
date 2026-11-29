@@ -1,9 +1,6 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { Agent } from "@mastra/core/agent"
 
-import { env } from "#/env.ts"
-
-const google = createGoogleGenerativeAI({ apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY })
+import { geminiModel } from "#/mastra/model.ts"
 
 export const chaptersAgent = new Agent({
   id: "chapters-agent",
@@ -24,5 +21,5 @@ export const chaptersAgent = new Agent({
     - Escreva título e resumo no mesmo idioma da transcrição.
     - Prefira capítulos com conteúdo relevante a capítulos muito curtos.
   `.trim(),
-  model: google(env.GEMINI_MODEL)
+  model: geminiModel
 })

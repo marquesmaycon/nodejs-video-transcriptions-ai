@@ -1,9 +1,6 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { Agent } from "@mastra/core/agent"
 
-import { env } from "#/env.ts"
-
-const google = createGoogleGenerativeAI({ apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY })
+import { geminiModel } from "#/mastra/model.ts"
 
 export const transcriptionAgent = new Agent({
   id: "transcription-agent",
@@ -22,5 +19,5 @@ export const transcriptionAgent = new Agent({
     - Os segmentos devem estar em ordem cronológica, e o texto não deve conter marcações de tempo.
     - Se o vídeo não tiver fala, retorne a lista de segmentos vazia.
   `.trim(),
-  model: google(env.GEMINI_MODEL)
+  model: geminiModel
 })
