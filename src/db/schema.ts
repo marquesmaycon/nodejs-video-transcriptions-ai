@@ -12,11 +12,8 @@ export const videos = pgTable("videos", {
     .primaryKey()
     .$defaultFn(() => nanoid()),
   content: text().notNull(),
-  youtube_url: text().notNull(),
-  youtube_id: text().notNull(),
-  // Fase "expand" da migração youtube_* → video_*: nullable até todos os escritores gravarem nelas
-  video_url: text(),
-  video_id: text(),
+  video_url: text().notNull(),
+  video_id: text().notNull(),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp({ withTimezone: true })
     .notNull()

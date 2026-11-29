@@ -1,0 +1,107 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "73abe68c-21ba-46c7-9695-d9a92f1b31ac",
+  "prevIds": [
+    "d3bb3e60-9fa3-47a7-a3d2-eaf9e567b4c0"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "videos",
+        "youtube_url"
+      ],
+      "writes": [
+        "s|col|public.videos.youtube_url",
+        "n|col|public.videos.youtube_url",
+        "e|col|public.videos.youtube_url"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "videos",
+        "youtube_id"
+      ],
+      "writes": [
+        "s|col|public.videos.youtube_id",
+        "n|col|public.videos.youtube_id",
+        "e|col|public.videos.youtube_id"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "videos",
+        "video_url"
+      ],
+      "writes": [
+        "s|colprop|public.videos.video_url.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public",
+        "n|col|public.videos.video_url"
+      ],
+      "sqlHash": "64b37993a11bf4e1"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "videos",
+        "video_id"
+      ],
+      "writes": [
+        "s|colprop|public.videos.video_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public",
+        "n|col|public.videos.video_id"
+      ],
+      "sqlHash": "2f0ffc83b4816e66"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"videos\",\"youtube_url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"videos\",\"youtube_id\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"videos\",\"video_url\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"videos\",\"video_id\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}
