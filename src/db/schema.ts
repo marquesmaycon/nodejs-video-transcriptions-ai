@@ -20,6 +20,23 @@ export const videos = pgTable("videos", {
     .$onUpdate(() => new Date())
 })
 
+export const videoTranscriptions = pgTable("video_transcriptions", {
+  id: text()
+    .primaryKey()
+    .$defaultFn(() => nanoid()),
+  video_id: text()
+    .notNull()
+    .references(() => videos.id, { onDelete: "cascade" }),
+  content: text().notNull(),
+  created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp({ withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date())
+})
+
 export type User = typeof users.$inferSelect
 export type Video = typeof videos.$inferSelect
 export type NewVideo = typeof videos.$inferInsert
+export type VideoTranscription = typeof videoTranscriptions.$inferSelect
+export type NewVideoTranscription = typeof videoTranscriptions.$inferInsert
