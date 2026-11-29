@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify"
 
 import type { User } from "#/db/schema.ts"
+import { unauthorizedResponse } from "#/errors/error-responses.ts"
 
 const mockUser: User = {
   id: "usr_mock_0001",
@@ -21,11 +22,7 @@ export async function authenticate(request: FastifyRequest, reply: FastifyReply)
   const user = await resolveUser(request)
 
   if (!user) {
-    return reply.code(401).send({
-      error: "UNAUTHORIZED",
-      message: "Acesso não autorizado.",
-      statusCode: 401
-    })
+    return reply.code(401).send(unauthorizedResponse)
   }
 
   request.user = user

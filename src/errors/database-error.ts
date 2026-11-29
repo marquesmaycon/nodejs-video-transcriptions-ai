@@ -11,6 +11,19 @@ type MappedDatabaseError = ErrorResponse & {
 // Erros de rede do driver quando o banco está inacessível
 const CONNECTION_ERROR_CODES = new Set(["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN"])
 
+const databaseUnavailableResponse: ErrorResponse = {
+  error: "SERVICE_UNAVAILABLE",
+  message: "Banco de dados indisponível.",
+  statusCode: 503
+}
+
+// Fallback para qualquer falha de banco sem mapeamento específico
+const databaseErrorResponse: ErrorResponse = {
+  error: "DATABASE_ERROR",
+  message: "Erro ao acessar o banco de dados.",
+  statusCode: 500
+}
+
 // SQLSTATE do Postgres: https://www.postgresql.org/docs/current/errcodes-appendix.html
 function mapPostgresError(cause: DatabaseError): ErrorResponse {
   const code = cause.code ?? ""
@@ -41,10 +54,10 @@ function mapPostgresError(cause: DatabaseError): ErrorResponse {
 
   // Classes 08 (conexão), 53 (recursos insuficientes) e 57P (servidor desligando)
   if (code.startsWith("08") || code.startsWith("53") || code.startsWith("57P")) {
-    return { error: "SERVICE_UNAVAILABLE", message: "Banco de dados indisponível.", statusCode: 503 }
+    return databaseUnavailableResponse
   }
 
-  return { error: "DATABASE_ERROR", message: "Erro ao acessar o banco de dados.", statusCode: 500 }
+  return databaseErrorResponse
 }
 
 export function mapDatabaseError(error: unknown): MappedDatabaseError | null {
@@ -68,18 +81,8 @@ export function mapDatabaseError(error: unknown): MappedDatabaseError | null {
 
   const causeCode = (cause as NodeJS.ErrnoException | undefined)?.code
   if (causeCode && CONNECTION_ERROR_CODES.has(causeCode)) {
-    return {
-      error: "SERVICE_UNAVAILABLE",
-      message: "Banco de dados indisponível.",
-      statusCode: 503,
-      log: { query: error.query, errno: causeCode }
-    }
+    return { ...databaseUnavailableResponse, log: { query: error.query, errno: causeCode } }
   }
 
-  return {
-    error: "DATABASE_ERROR",
-    message: "Erro ao acessar o banco de dados.",
-    statusCode: 500,
-    log: { query: error.query }
-  }
+  return { ...databaseErrorResponse, log: { query: error.query } }
 }

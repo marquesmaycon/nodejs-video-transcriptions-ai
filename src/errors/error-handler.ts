@@ -3,6 +3,7 @@ import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } fro
 
 import { ChaptersGenerationError } from "#/errors/chapters-error.ts"
 import { mapDatabaseError } from "#/errors/database-error.ts"
+import { internalServerErrorResponse, responseSerializationErrorResponse } from "#/errors/error-responses.ts"
 import { TranscriptionGenerationError } from "#/errors/transcription-error.ts"
 import type { ValidationErrorDetail, ValidationErrorResponse } from "#/schemas/error.schema.ts"
 
@@ -26,11 +27,7 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
 
   if (isResponseSerializationError(error)) {
     request.log.error({ err: error, issues: error.cause.issues }, "Response serialization error")
-    return reply.code(500).send({
-      error: "INTERNAL_SERVER_ERROR",
-      message: "Erro ao gerar a resposta.",
-      statusCode: 500
-    })
+    return reply.code(500).send(responseSerializationErrorResponse)
   }
 
   if (error instanceof TranscriptionGenerationError) {
@@ -63,11 +60,7 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
 
   if (statusCode >= 500) {
     request.log.error(error)
-    return reply.code(500).send({
-      error: "INTERNAL_SERVER_ERROR",
-      message: "Erro interno do servidor.",
-      statusCode: 500
-    })
+    return reply.code(500).send(internalServerErrorResponse)
   }
 
   return reply.code(statusCode).send({
