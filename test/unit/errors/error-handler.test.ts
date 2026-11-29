@@ -7,6 +7,7 @@ import { DatabaseError } from "pg"
 
 import { ChaptersGenerationError, TranscriptionGenerationError } from "#/errors/ai-generation-error.ts"
 import { errorHandler } from "#/errors/error-handler.ts"
+import { NotFoundError } from "#/errors/not-found-error.ts"
 
 function createContext() {
   const log = { error: mock.fn(), warn: mock.fn() }
@@ -142,5 +143,16 @@ describe("errorHandler", () => {
       statusCode: 502
     })
     assert.equal(log.error.mock.callCount(), 1)
+  })
+
+  it("mapeia NotFoundError para 404 com a mensagem do erro, sem registrar log", () => {
+    const { reply, handle, log } = createContext()
+
+    handle(new NotFoundError("Vídeo não encontrado.") as unknown as FastifyError)
+
+    assert.equal(reply.statusCode, 404)
+    assert.deepEqual(reply.payload, { error: "NOT_FOUND", message: "Vídeo não encontrado.", statusCode: 404 })
+    assert.equal(log.error.mock.callCount(), 0)
+    assert.equal(log.warn.mock.callCount(), 0)
   })
 })

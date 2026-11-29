@@ -4,6 +4,7 @@ import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } fro
 import { AiGenerationError } from "#/errors/ai-generation-error.ts"
 import { mapDatabaseError } from "#/errors/database-error.ts"
 import { internalServerErrorResponse, responseSerializationErrorResponse } from "#/errors/error-responses.ts"
+import { NotFoundError } from "#/errors/not-found-error.ts"
 import type { ValidationErrorDetail, ValidationErrorResponse } from "#/schemas/error.schema.ts"
 
 export function errorHandler(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
@@ -36,6 +37,10 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
       message: error.message,
       statusCode: 502
     })
+  }
+
+  if (error instanceof NotFoundError) {
+    return reply.code(404).send({ error: "NOT_FOUND", message: error.message, statusCode: 404 })
   }
 
   const databaseError = mapDatabaseError(error)

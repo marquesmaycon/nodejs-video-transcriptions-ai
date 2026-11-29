@@ -1,10 +1,9 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 
-import { videoNotFoundResponse } from "#/errors/error-responses.ts"
 import { toVideo } from "#/mappers/video.mapper.ts"
 import { commonErrorResponses, errorResponseSchema, inputErrorResponses } from "#/schemas/error.schema.ts"
 import { createVideoBodySchema, videoListSchema, videoParamsSchema, videoSchema } from "#/schemas/video.schema.ts"
-import { videoService } from "#/services/video.service.ts"
+import { findVideoOrFail, videoService } from "#/services/video.service.ts"
 
 export const videoRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -45,11 +44,7 @@ export const videoRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await videoService.findById(request.params.id)
-
-      if (!video) {
-        return reply.code(404).send(videoNotFoundResponse)
-      }
+      const video = await findVideoOrFail(request.params.id)
 
       return reply.code(200).send(toVideo(video))
     }

@@ -1,16 +1,12 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 import { z } from "zod"
 
-import {
-  chaptersAlreadyExistResponse,
-  chaptersNotFoundResponse,
-  videoNotFoundResponse
-} from "#/errors/error-responses.ts"
+import { chaptersAlreadyExistResponse, chaptersNotFoundResponse } from "#/errors/error-responses.ts"
 import { toVideoChapter } from "#/mappers/video-chapter.mapper.ts"
 import { errorResponseSchema, inputErrorResponses } from "#/schemas/error.schema.ts"
 import { videoParamsSchema } from "#/schemas/video.schema.ts"
 import { videoChapterListSchema } from "#/schemas/video-chapter.schema.ts"
-import { videoService } from "#/services/video.service.ts"
+import { findVideoOrFail } from "#/services/video.service.ts"
 import { videoChapterService } from "#/services/video-chapter.service.ts"
 
 export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -32,8 +28,7 @@ export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await videoService.findById(request.params.id)
-      if (!video) return reply.code(404).send(videoNotFoundResponse)
+      const video = await findVideoOrFail(request.params.id)
 
       const chapters = await videoChapterService.listByVideoId(video.id)
 
@@ -63,8 +58,7 @@ export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await videoService.findById(request.params.id)
-      if (!video) return reply.code(404).send(videoNotFoundResponse)
+      const video = await findVideoOrFail(request.params.id)
 
       // Verifica antes de chamar a IA para não gastar uma geração à toa.
       // Requisições concorrentes ainda são barradas pela constraint UNIQUE (vira 409 no error handler).
@@ -96,8 +90,7 @@ export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await videoService.findById(request.params.id)
-      if (!video) return reply.code(404).send(videoNotFoundResponse)
+      const video = await findVideoOrFail(request.params.id)
 
       const deleted = await videoChapterService.deleteByVideoId(video.id)
       if (!deleted) return reply.code(404).send(chaptersNotFoundResponse)
