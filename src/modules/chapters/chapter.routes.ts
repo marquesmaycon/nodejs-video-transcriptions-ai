@@ -3,13 +3,25 @@ import { z } from "zod"
 
 import { chaptersAlreadyExistResponse, chaptersNotFoundResponse } from "#/modules/chapters/chapter.errors.ts"
 import { toVideoChapter } from "#/modules/chapters/chapter.mapper.ts"
+import type { ChapterRepository } from "#/modules/chapters/chapter.repository.ts"
 import { videoChapterListSchema } from "#/modules/chapters/chapter.schema.ts"
 import { videoChapterService } from "#/modules/chapters/chapter.service.ts"
+import type { TranscriptionRepository } from "#/modules/transcriptions/transcription.repository.ts"
+import type { VideoRepository } from "#/modules/videos/video.repository.ts"
 import { videoParamsSchema } from "#/modules/videos/video.schema.ts"
 import { findVideoOrFail } from "#/modules/videos/video.service.ts"
 import { errorResponseSchema, inputErrorResponses } from "#/shared/http/error.schema.ts"
 
-export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
+export type VideoChapterRoutesOptions = {
+  videoRepository: VideoRepository
+  transcriptionRepository: TranscriptionRepository
+  chapterRepository: ChapterRepository
+}
+
+export const videoChapterRoutes: FastifyPluginAsyncZod<VideoChapterRoutesOptions> = async (
+  app,
+  { videoRepository, transcriptionRepository, chapterRepository }
+) => {
   app.get(
     "/videos/:id/chapters",
     {
@@ -28,9 +40,9 @@ export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await findVideoOrFail(request.params.id)
+      const video = await findVideoOrFail(videoRepository, request.params.id)
 
-      const chapters = await videoChapterService.listByVideoId(video.id)
+      const chapters = await chapterRepository.listByVideoId(video.id)
 
       return reply.code(200).send(chapters.map(toVideoChapter))
     }
@@ -58,16 +70,16 @@ export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await findVideoOrFail(request.params.id)
+      const video = await findVideoOrFail(videoRepository, request.params.id)
 
       // Verifica antes de chamar a IA para não gastar uma geração à toa.
       // Requisições concorrentes ainda são barradas pela constraint UNIQUE (vira 409 no error handler).
-      const existing = await videoChapterService.listByVideoId(video.id)
+      const existing = await chapterRepository.listByVideoId(video.id)
       if (existing.length > 0) {
         return reply.code(409).send(chaptersAlreadyExistResponse)
       }
 
-      const chapters = await videoChapterService.generateForVideo(video)
+      const chapters = await videoChapterService.generateForVideo(video, { transcriptionRepository, chapterRepository })
 
       return reply.code(201).send(chapters.map(toVideoChapter))
     }
@@ -90,9 +102,9 @@ export const videoChapterRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await findVideoOrFail(request.params.id)
+      const video = await findVideoOrFail(videoRepository, request.params.id)
 
-      const deleted = await videoChapterService.deleteByVideoId(video.id)
+      const deleted = await chapterRepository.deleteByVideoId(video.id)
       if (!deleted) return reply.code(404).send(chaptersNotFoundResponse)
 
       return reply.code(204).send(null)

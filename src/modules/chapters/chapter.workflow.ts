@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { generatedChapterSchema } from "#/modules/chapters/chapter.domain.ts"
 import { videoChapterService } from "#/modules/chapters/chapter.service.ts"
+import { getWorkflowDependency } from "#/modules/chapters/chapter.workflow-context.ts"
 import { transcriptionSegmentSchema } from "#/modules/transcriptions/transcription.domain.ts"
 import { videoTranscriptionService } from "#/modules/transcriptions/transcription.service.ts"
 import { captureStepError } from "#/shared/ai/step-errors.ts"
@@ -18,10 +19,11 @@ const ensureTranscriptionStep = createStep({
   id: "ensure-transcription",
   inputSchema: workflowInputSchema,
   outputSchema: videoSegmentsSchema,
-  execute: async ({ inputData, runId }) =>
+  execute: async ({ inputData, runId, requestContext }) =>
     captureStepError(runId, async () => {
+      const transcriptionRepository = getWorkflowDependency(requestContext, "transcriptionRepository")
       const { videoId, videoUrl } = inputData
-      const existing = await videoTranscriptionService.findByVideoId(videoId)
+      const existing = await transcriptionRepository.findByVideoId(videoId)
 
       if (existing?.segments) {
         return { videoId, segments: existing.segments }
@@ -29,9 +31,9 @@ const ensureTranscriptionStep = createStep({
 
       const generated = await videoTranscriptionService.generate(videoUrl)
       if (existing) {
-        await videoTranscriptionService.update(videoId, generated)
+        await transcriptionRepository.update(videoId, generated)
       } else {
-        await videoTranscriptionService.create(videoId, generated)
+        await transcriptionRepository.create(videoId, generated)
       }
 
       return { videoId, segments: generated.segments }
@@ -53,9 +55,10 @@ const saveChaptersStep = createStep({
   id: "save-chapters",
   inputSchema: videoChaptersSchema,
   outputSchema: workflowOutputSchema,
-  execute: async ({ inputData, runId }) =>
+  execute: async ({ inputData, runId, requestContext }) =>
     captureStepError(runId, async () => {
-      const rows = await videoChapterService.createMany(inputData.videoId, inputData.chapters)
+      const chapterRepository = getWorkflowDependency(requestContext, "chapterRepository")
+      const rows = await chapterRepository.createMany(inputData.videoId, inputData.chapters)
       return { chapterIds: rows.map((row) => row.id) }
     })
 })

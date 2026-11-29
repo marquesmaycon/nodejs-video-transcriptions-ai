@@ -1,16 +1,21 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 
 import { toVideo } from "#/modules/videos/video.mapper.ts"
+import type { VideoRepository } from "#/modules/videos/video.repository.ts"
 import {
   createVideoBodySchema,
   videoListSchema,
   videoParamsSchema,
   videoSchema
 } from "#/modules/videos/video.schema.ts"
-import { findVideoOrFail, videoService } from "#/modules/videos/video.service.ts"
+import { findVideoOrFail } from "#/modules/videos/video.service.ts"
 import { commonErrorResponses, errorResponseSchema, inputErrorResponses } from "#/shared/http/error.schema.ts"
 
-export const videoRoutes: FastifyPluginAsyncZod = async (app) => {
+export type VideoRoutesOptions = {
+  videoRepository: VideoRepository
+}
+
+export const videoRoutes: FastifyPluginAsyncZod<VideoRoutesOptions> = async (app, { videoRepository }) => {
   app.get(
     "/videos",
     {
@@ -26,7 +31,7 @@ export const videoRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (_request, reply) => {
-      const result = await videoService.list()
+      const result = await videoRepository.list()
 
       return reply.code(200).send(result.map(toVideo))
     }
@@ -49,7 +54,7 @@ export const videoRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await findVideoOrFail(request.params.id)
+      const video = await findVideoOrFail(videoRepository, request.params.id)
 
       return reply.code(200).send(toVideo(video))
     }
@@ -72,7 +77,7 @@ export const videoRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await videoService.create(request.body.url)
+      const video = await videoRepository.create(request.body.url)
 
       return reply.code(201).send(toVideo(video))
     }

@@ -6,13 +6,23 @@ import {
   transcriptionNotFoundResponse
 } from "#/modules/transcriptions/transcription.errors.ts"
 import { toVideoTranscription } from "#/modules/transcriptions/transcription.mapper.ts"
+import type { TranscriptionRepository } from "#/modules/transcriptions/transcription.repository.ts"
 import { videoTranscriptionSchema } from "#/modules/transcriptions/transcription.schema.ts"
 import { videoTranscriptionService } from "#/modules/transcriptions/transcription.service.ts"
+import type { VideoRepository } from "#/modules/videos/video.repository.ts"
 import { videoParamsSchema } from "#/modules/videos/video.schema.ts"
 import { findVideoOrFail } from "#/modules/videos/video.service.ts"
 import { errorResponseSchema, inputErrorResponses } from "#/shared/http/error.schema.ts"
 
-export const videoTranscriptionRoutes: FastifyPluginAsyncZod = async (app) => {
+export type VideoTranscriptionRoutesOptions = {
+  videoRepository: VideoRepository
+  transcriptionRepository: TranscriptionRepository
+}
+
+export const videoTranscriptionRoutes: FastifyPluginAsyncZod<VideoTranscriptionRoutesOptions> = async (
+  app,
+  { videoRepository, transcriptionRepository }
+) => {
   app.get(
     "/videos/:id/transcriptions",
     {
@@ -30,9 +40,9 @@ export const videoTranscriptionRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await findVideoOrFail(request.params.id)
+      const video = await findVideoOrFail(videoRepository, request.params.id)
 
-      const transcription = await videoTranscriptionService.findByVideoId(video.id)
+      const transcription = await transcriptionRepository.findByVideoId(video.id)
       if (!transcription) return reply.code(404).send(transcriptionNotFoundResponse)
 
       return reply.code(200).send(toVideoTranscription(transcription))
@@ -61,16 +71,16 @@ export const videoTranscriptionRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await findVideoOrFail(request.params.id)
+      const video = await findVideoOrFail(videoRepository, request.params.id)
 
       // Verifica antes de chamar a IA para não gastar uma geração à toa.
       // Requisições concorrentes ainda são barradas pela constraint UNIQUE (vira 409 no error handler).
-      if (await videoTranscriptionService.findByVideoId(video.id)) {
+      if (await transcriptionRepository.findByVideoId(video.id)) {
         return reply.code(409).send(transcriptionAlreadyExistsResponse)
       }
 
       const generated = await videoTranscriptionService.generate(video.video_url)
-      const transcription = await videoTranscriptionService.create(video.id, generated)
+      const transcription = await transcriptionRepository.create(video.id, generated)
 
       return reply.code(201).send(toVideoTranscription(transcription))
     }
@@ -93,9 +103,9 @@ export const videoTranscriptionRoutes: FastifyPluginAsyncZod = async (app) => {
       }
     },
     async (request, reply) => {
-      const video = await findVideoOrFail(request.params.id)
+      const video = await findVideoOrFail(videoRepository, request.params.id)
 
-      const deleted = await videoTranscriptionService.deleteByVideoId(video.id)
+      const deleted = await transcriptionRepository.deleteByVideoId(video.id)
       if (!deleted) return reply.code(404).send(transcriptionNotFoundResponse)
 
       return reply.code(204).send(null)

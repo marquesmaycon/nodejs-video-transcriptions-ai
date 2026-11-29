@@ -1,16 +1,17 @@
-import { asc, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { mastra } from "#/mastra.ts"
 import { type GeneratedChapter, type RawChapter, rawChapterSchema } from "#/modules/chapters/chapter.domain.ts"
 import { ChaptersGenerationError } from "#/modules/chapters/chapter.errors.ts"
-import { videoChapters } from "#/modules/chapters/chapter.table.ts"
+import {
+  type ChaptersWorkflowDependencies,
+  createChaptersWorkflowContext
+} from "#/modules/chapters/chapter.workflow-context.ts"
 import { formatTimestamp } from "#/modules/chapters/format-timestamp.ts"
 import type { TranscriptionSegment } from "#/modules/transcriptions/transcription.domain.ts"
 import type { Video } from "#/modules/videos/video.table.ts"
 import { buildPrompt } from "#/shared/ai/build-prompt.ts"
 import { takeStepError } from "#/shared/ai/step-errors.ts"
-import { db } from "#/shared/database/client.ts"
 import { byStartSeconds } from "#/shared/utils/by-start-seconds.ts"
 
 const chaptersOutputSchema = z.object({ chapters: z.array(rawChapterSchema) })
@@ -50,41 +51,17 @@ export function normalizeChapters(rawChapters: RawChapter[], lastSegmentStart: n
  * (via `mock.method`), por exemplo `generate`, sem chamar o Gemini.
  */
 export const videoChapterService = {
-  /** Lista os capítulos do vídeo na ordem em que aparecem. */
-  async listByVideoId(videoId: string) {
-    return db
-      .select()
-      .from(videoChapters)
-      .where(eq(videoChapters.video_id, videoId))
-      .orderBy(asc(videoChapters.position))
-  },
-
-  /** Salva todos os capítulos em um único INSERT (atômico: ou grava todos, ou nenhum). */
-  async createMany(videoId: string, chapters: GeneratedChapter[]) {
-    const rows = await db
-      .insert(videoChapters)
-      .values(chapters.map((chapter) => ({ video_id: videoId, ...chapter })))
-      .returning()
-    return rows.sort((a, b) => a.position - b.position)
-  },
-
-  /** Remove todos os capítulos do vídeo. Retorna `false` se não havia capítulos. */
-  async deleteByVideoId(videoId: string) {
-    const deleted = await db
-      .delete(videoChapters)
-      .where(eq(videoChapters.video_id, videoId))
-      .returning({ id: videoChapters.id })
-    return deleted.length > 0
-  },
-
   /**
    * Executa o workflow de capítulos (transcrição com tempos → capítulos → persistência) e devolve os
-   * capítulos salvos. Em caso de falha, relança o erro original do step para que o error handler o
+   * capítulos salvos. Os repositórios são repassados aos steps pelo `RequestContext`. Em caso de falha, relança o erro original do step para que o error handler o
    * mapeie (502 da IA, 409 de constraint etc.).
    */
-  async generateForVideo(video: Pick<Video, "id" | "video_url">) {
+  async generateForVideo(video: Pick<Video, "id" | "video_url">, dependencies: ChaptersWorkflowDependencies) {
     const run = await mastra.getWorkflow("videoChaptersWorkflow").createRun()
-    const result = await run.start({ inputData: { videoId: video.id, videoUrl: video.video_url } })
+    const result = await run.start({
+      inputData: { videoId: video.id, videoUrl: video.video_url },
+      requestContext: createChaptersWorkflowContext(dependencies)
+    })
 
     // O Mastra serializa o erro em `result.error`; o original (com a classe) fica guardado pelos steps
     const stepError = takeStepError(run.runId)
@@ -93,7 +70,7 @@ export const videoChapterService = {
       throw new Error(`O workflow de capítulos terminou com status "${result.status}".`)
     }
 
-    return videoChapterService.listByVideoId(video.id)
+    return dependencies.chapterRepository.listByVideoId(video.id)
   },
 
   /** Envia a transcrição com tempos ao agente de capítulos (Mastra + Gemini) e retorna os capítulos normalizados. */
