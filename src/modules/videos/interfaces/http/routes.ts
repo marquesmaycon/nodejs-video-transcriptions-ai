@@ -1,80 +1,20 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 
-import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
-import { toVideo } from "#/modules/videos/mapper.ts"
-import { createVideoBodySchema, videoListSchema, videoParamsSchema, videoSchema } from "#/modules/videos/schema.ts"
-import { findVideoOrFail } from "#/modules/videos/service.ts"
-import { commonErrorResponses, errorResponseSchema, inputErrorResponses } from "#/shared/http/error.schema.ts"
+import type { CreateVideoHandler } from "#/modules/videos/interfaces/http/handlers/create-video.handler.ts"
+import type { GetVideoByIdHandler } from "#/modules/videos/interfaces/http/handlers/get-video-by-id.handler.ts"
+import type { ListVideosHandler } from "#/modules/videos/interfaces/http/handlers/list-videos.handler.ts"
+import { createVideoSchema, getVideoSchema, listVideosSchema } from "#/modules/videos/interfaces/http/route-schemas.ts"
 
 export type VideoRoutesOptions = {
-  videoRepository: VideoRepository
+  handlers: {
+    listVideos: ListVideosHandler
+    getVideoById: GetVideoByIdHandler
+    createVideo: CreateVideoHandler
+  }
 }
 
-export const videoRoutes: FastifyPluginAsyncZod<VideoRoutesOptions> = async (app, { videoRepository }) => {
-  app.get(
-    "/videos",
-    {
-      schema: {
-        tags: ["Videos"],
-        operationId: "listVideos",
-        summary: "Lista os vídeos",
-        description: "Retorna todos os vídeos, ordenados do mais recente para o mais antigo.",
-        response: {
-          200: videoListSchema.describe("Lista de vídeos."),
-          ...commonErrorResponses
-        }
-      }
-    },
-    async (_request, reply) => {
-      const result = await videoRepository.list()
-
-      return reply.code(200).send(result.map(toVideo))
-    }
-  )
-
-  app.get(
-    "/videos/:id",
-    {
-      schema: {
-        tags: ["Videos"],
-        operationId: "getVideo",
-        summary: "Detalha um vídeo",
-        description: "Retorna os detalhes de um único vídeo a partir do seu identificador.",
-        params: videoParamsSchema,
-        response: {
-          200: videoSchema.describe("Vídeo encontrado."),
-          ...inputErrorResponses,
-          404: errorResponseSchema.describe("Vídeo não encontrado.")
-        }
-      }
-    },
-    async (request, reply) => {
-      const video = await findVideoOrFail(videoRepository, request.params.id)
-
-      return reply.code(200).send(toVideo(video))
-    }
-  )
-
-  app.post(
-    "/videos",
-    {
-      schema: {
-        tags: ["Videos"],
-        operationId: "createVideo",
-        summary: "Cadastra um vídeo",
-        description:
-          "Recebe a URL de um vídeo e o persiste. A transcrição é gerada à parte, em `POST /videos/:id/transcriptions`.",
-        body: createVideoBodySchema,
-        response: {
-          201: videoSchema.describe("Vídeo cadastrado."),
-          ...inputErrorResponses
-        }
-      }
-    },
-    async (request, reply) => {
-      const video = await videoRepository.create(request.body.url)
-
-      return reply.code(201).send(toVideo(video))
-    }
-  )
+export const videoRoutes: FastifyPluginAsyncZod<VideoRoutesOptions> = async (app, { handlers }) => {
+  app.get("/videos", { schema: listVideosSchema }, handlers.listVideos.handle)
+  app.get("/videos/:id", { schema: getVideoSchema }, handlers.getVideoById.handle)
+  app.post("/videos", { schema: createVideoSchema }, handlers.createVideo.handle)
 }
