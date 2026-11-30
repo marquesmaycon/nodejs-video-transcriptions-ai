@@ -1,5 +1,5 @@
+import { Video } from "#/modules/videos/domain/video.ts"
 import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
-import type { Video } from "#/modules/videos/infrastructure/storage/table.ts"
 
 export type CreateVideoInput = { url: string }
 
@@ -12,6 +12,6 @@ export class CreateVideoUseCase {
   }
 
   execute({ url }: CreateVideoInput): Promise<Video> {
-    return this.videoRepository.create(url)
+    return this.videoRepository.create(Video.create({ url }))
   }
 }

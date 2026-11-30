@@ -30,7 +30,7 @@ export class CreateVideoTranscriptionUseCase {
       throw new TranscriptionAlreadyExistsError()
     }
 
-    const generated = await videoTranscriptionService.generate(video.video_url)
+    const generated = await videoTranscriptionService.generate(video.url)
     return transcriptionRepository.create(video.id, generated)
   }
 }

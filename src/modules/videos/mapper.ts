@@ -1,19 +1,12 @@
-import { extractVideoId } from "#/modules/videos/extract-video-id.ts"
-import type { NewVideo, Video } from "#/modules/videos/infrastructure/storage/table.ts"
+import type { Video } from "#/modules/videos/domain/video.ts"
 
-export function buildVideoValues(url: string): NewVideo {
+/** Converte a entidade no formato de resposta da API. */
+export function toVideo(video: Video) {
   return {
-    video_url: url,
-    video_id: extractVideoId(url)
-  }
-}
-
-export function toVideo(row: Video) {
-  return {
-    id: row.id,
-    video_url: row.video_url,
-    video_id: row.video_id,
-    created_at: row.created_at,
-    updated_at: row.updated_at
+    id: video.id,
+    video_url: video.url,
+    video_id: video.externalId,
+    created_at: video.createdAt,
+    updated_at: video.updatedAt
   }
 }

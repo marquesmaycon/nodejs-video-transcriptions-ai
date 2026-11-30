@@ -9,7 +9,7 @@ import {
   createChaptersWorkflowContext
 } from "#/modules/chapters/workflow-context.ts"
 import type { TranscriptionSegment } from "#/modules/transcriptions/domain.ts"
-import type { Video } from "#/modules/videos/infrastructure/storage/table.ts"
+import type { Video } from "#/modules/videos/domain/video.ts"
 import { buildPrompt } from "#/shared/ai/build-prompt.ts"
 import { takeStepError } from "#/shared/ai/step-errors.ts"
 import { byStartSeconds } from "#/shared/utils/by-start-seconds.ts"
@@ -56,10 +56,10 @@ export const videoChapterService = {
    * capítulos salvos. Os repositórios são repassados aos steps pelo `RequestContext`. Em caso de falha, relança o erro original do step para que o error handler o
    * mapeie (502 da IA, 409 de constraint etc.).
    */
-  async generateForVideo(video: Pick<Video, "id" | "video_url">, dependencies: ChaptersWorkflowDependencies) {
+  async generateForVideo(video: Pick<Video, "id" | "url">, dependencies: ChaptersWorkflowDependencies) {
     const run = await mastra.getWorkflow("videoChaptersWorkflow").createRun()
     const result = await run.start({
-      inputData: { videoId: video.id, videoUrl: video.video_url },
+      inputData: { videoId: video.id, videoUrl: video.url },
       requestContext: createChaptersWorkflowContext(dependencies)
     })
 

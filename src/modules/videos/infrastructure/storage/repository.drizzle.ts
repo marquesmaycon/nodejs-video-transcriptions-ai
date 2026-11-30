@@ -1,8 +1,9 @@
 import { desc, eq } from "drizzle-orm"
 
+import { Video } from "#/modules/videos/domain/video.ts"
+import { toPersistence } from "#/modules/videos/infrastructure/storage/mapper.ts"
 import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
-import { type Video, videos } from "#/modules/videos/infrastructure/storage/table.ts"
-import { buildVideoValues } from "#/modules/videos/mapper.ts"
+import { videos } from "#/modules/videos/infrastructure/storage/table.ts"
 import type { Database } from "#/shared/database/client.ts"
 
 export class DrizzleVideoRepository implements VideoRepository {
@@ -13,17 +14,18 @@ export class DrizzleVideoRepository implements VideoRepository {
   }
 
   async list(): Promise<Video[]> {
-    return this.db.select().from(videos).orderBy(desc(videos.created_at))
+    const rows = await this.db.select().from(videos).orderBy(desc(videos.created_at))
+    return rows.map(Video.toEntity)
   }
 
   async findById(id: string): Promise<Video | undefined> {
-    const [video] = await this.db.select().from(videos).where(eq(videos.id, id)).limit(1)
-    return video
+    const [row] = await this.db.select().from(videos).where(eq(videos.id, id)).limit(1)
+    return row ? Video.toEntity(row) : undefined
   }
 
-  async create(url: string): Promise<Video> {
-    const [video] = await this.db.insert(videos).values(buildVideoValues(url)).returning()
-    if (!video) throw new Error("O INSERT do vídeo não retornou nenhuma linha.")
-    return video
+  async create(video: Video): Promise<Video> {
+    const [row] = await this.db.insert(videos).values(toPersistence(video)).returning()
+    if (!row) throw new Error("O INSERT do vídeo não retornou nenhuma linha.")
+    return Video.toEntity(row)
   }
 }

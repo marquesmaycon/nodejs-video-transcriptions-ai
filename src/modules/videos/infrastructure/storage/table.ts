@@ -11,5 +11,5 @@ export const videos = pgTable("videos", {
   ...timestamps()
 })
 
-export type Video = typeof videos.$inferSelect
-export type NewVideo = typeof videos.$inferInsert
+export type VideoRow = typeof videos.$inferSelect
+export type NewVideoRow = typeof videos.$inferInsert

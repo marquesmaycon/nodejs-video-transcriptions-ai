@@ -7,7 +7,7 @@ import {
   type NewVideoTranscription,
   videoTranscriptions
 } from "#/modules/transcriptions/infrastructure/storage/table.ts"
-import { type NewVideo, videos } from "#/modules/videos/infrastructure/storage/table.ts"
+import { type NewVideoRow, videos } from "#/modules/videos/infrastructure/storage/table.ts"
 import { db } from "#/shared/database/client.ts"
 
 /** Segmentos simulados de uma transcrição com marcação de tempo. */
@@ -22,7 +22,7 @@ export async function resetDatabase() {
   await db.execute(sql`TRUNCATE TABLE ${videos} CASCADE`)
 }
 
-export async function insertVideo(values: Partial<NewVideo> = {}) {
+export async function insertVideo(values: Partial<NewVideoRow> = {}) {
   const [video] = await db
     .insert(videos)
     .values({
