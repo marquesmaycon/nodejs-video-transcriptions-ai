@@ -1,7 +1,7 @@
 import type { CreateVideoChaptersUseCase } from "#/modules/chapters/application/create-video-chapters.use-case.ts"
 import { CreateVideoChaptersDTO } from "#/modules/chapters/application/dto/create-video-chapters.dto.ts"
 import { toVideoChapter } from "#/modules/chapters/interfaces/http/mapper.ts"
-import type { createVideoChaptersSchema } from "#/modules/chapters/interfaces/http/route-schemas.ts"
+import type { createVideoChaptersSchema } from "#/modules/chapters/interfaces/http/schemas/route-schemas.ts"
 import { conflictResponse, notFoundResponse } from "#/shared/errors/error-responses.ts"
 import { EntityAlreadyExistsException } from "#/shared/exceptions/entity-already-exists.exception.ts"
 import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"

@@ -7,7 +7,7 @@ import {
   createVideoChaptersSchema,
   deleteVideoChaptersSchema,
   listVideoChaptersSchema
-} from "#/modules/chapters/interfaces/http/route-schemas.ts"
+} from "#/modules/chapters/interfaces/http/schemas/route-schemas.ts"
 
 export type VideoChapterRoutesOptions = {
   handlers: {

@@ -7,7 +7,7 @@ import {
   createVideoTranscriptionSchema,
   deleteVideoTranscriptionSchema,
   getVideoTranscriptionSchema
-} from "#/modules/transcriptions/interfaces/http/route-schemas.ts"
+} from "#/modules/transcriptions/interfaces/http/schemas/route-schemas.ts"
 
 export type VideoTranscriptionRoutesOptions = {
   handlers: {

@@ -1,6 +1,6 @@
 import type { DeleteVideoTranscriptionUseCase } from "#/modules/transcriptions/application/delete-video-transcription.use-case.ts"
 import { DeleteVideoTranscriptionDTO } from "#/modules/transcriptions/application/dto/delete-video-transcription.dto.ts"
-import type { deleteVideoTranscriptionSchema } from "#/modules/transcriptions/interfaces/http/route-schemas.ts"
+import type { deleteVideoTranscriptionSchema } from "#/modules/transcriptions/interfaces/http/schemas/route-schemas.ts"
 import { notFoundResponse } from "#/shared/errors/error-responses.ts"
 import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"

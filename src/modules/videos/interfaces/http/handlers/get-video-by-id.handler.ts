@@ -1,7 +1,7 @@
 import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
 import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
 import { toVideo } from "#/modules/videos/interfaces/http/mapper.ts"
-import type { getVideoSchema } from "#/modules/videos/interfaces/http/route-schemas.ts"
+import type { getVideoSchema } from "#/modules/videos/interfaces/http/schemas/route-schemas.ts"
 import { notFoundResponse } from "#/shared/errors/error-responses.ts"
 import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"

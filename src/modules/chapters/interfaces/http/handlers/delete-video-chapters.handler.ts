@@ -1,6 +1,6 @@
 import type { DeleteVideoChaptersUseCase } from "#/modules/chapters/application/delete-video-chapters.use-case.ts"
 import { DeleteVideoChaptersDTO } from "#/modules/chapters/application/dto/delete-video-chapters.dto.ts"
-import type { deleteVideoChaptersSchema } from "#/modules/chapters/interfaces/http/route-schemas.ts"
+import type { deleteVideoChaptersSchema } from "#/modules/chapters/interfaces/http/schemas/route-schemas.ts"
 import { notFoundResponse } from "#/shared/errors/error-responses.ts"
 import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"

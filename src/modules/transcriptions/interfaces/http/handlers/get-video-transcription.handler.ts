@@ -1,7 +1,7 @@
 import { GetVideoTranscriptionDTO } from "#/modules/transcriptions/application/dto/get-video-transcription.dto.ts"
 import type { GetVideoTranscriptionUseCase } from "#/modules/transcriptions/application/get-video-transcription.use-case.ts"
 import { toVideoTranscription } from "#/modules/transcriptions/interfaces/http/mapper.ts"
-import type { getVideoTranscriptionSchema } from "#/modules/transcriptions/interfaces/http/route-schemas.ts"
+import type { getVideoTranscriptionSchema } from "#/modules/transcriptions/interfaces/http/schemas/route-schemas.ts"
 import { notFoundResponse } from "#/shared/errors/error-responses.ts"
 import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"

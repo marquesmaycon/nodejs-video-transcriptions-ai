@@ -1,6 +1,6 @@
 import type { ListVideosUseCase } from "#/modules/videos/application/list-videos.use-case.ts"
 import { toVideo } from "#/modules/videos/interfaces/http/mapper.ts"
-import type { listVideosSchema } from "#/modules/videos/interfaces/http/route-schemas.ts"
+import type { listVideosSchema } from "#/modules/videos/interfaces/http/schemas/route-schemas.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"
 
 export class ListVideosHandler {

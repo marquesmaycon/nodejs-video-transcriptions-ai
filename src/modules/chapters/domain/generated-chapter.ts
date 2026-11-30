@@ -2,7 +2,7 @@ import { z } from "zod"
 
 /**
  * Formatos de domínio que circulam entre agente, service e workflow de capítulos.
- * Sem `.meta({ id })` de propósito: não são registrados no Swagger (os schemas da API ficam em `interfaces/http/schemas.ts`).
+ * Sem `.meta({ id })` de propósito: não são registrados no Swagger (os schemas da API ficam em `interfaces/http/schemas/schemas.ts`).
  */
 
 /** Capítulo como o agente devolve, antes da normalização. */

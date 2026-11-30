@@ -5,7 +5,7 @@ import {
   videoListSchema,
   videoParamsSchema,
   videoSchema
-} from "#/modules/videos/interfaces/http/schemas.ts"
+} from "#/modules/videos/interfaces/http/schemas/schemas.ts"
 import { commonErrorResponses, errorResponseSchema, inputErrorResponses } from "#/shared/http/error.schema.ts"
 
 export const listVideosSchema = {
