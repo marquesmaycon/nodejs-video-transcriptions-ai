@@ -1,16 +1,17 @@
+import type { Chapter } from "#/modules/chapters/domain/chapter.ts"
 import { formatTimestamp } from "#/modules/chapters/format-timestamp.ts"
-import type { VideoChapter } from "#/modules/chapters/infrastructure/storage/table.ts"
 
-export function toVideoChapter(row: VideoChapter) {
+/** Converte a entidade no formato de resposta da API. */
+export function toVideoChapter(chapter: Chapter) {
   return {
-    id: row.id,
-    video_id: row.video_id,
-    position: row.position,
-    title: row.title,
-    summary: row.summary,
-    start_seconds: row.start_seconds,
-    start_time: formatTimestamp(row.start_seconds),
-    created_at: row.created_at,
-    updated_at: row.updated_at
+    id: chapter.id,
+    video_id: chapter.videoId,
+    position: chapter.position,
+    title: chapter.title,
+    summary: chapter.summary,
+    start_seconds: chapter.startSeconds,
+    start_time: formatTimestamp(chapter.startSeconds),
+    created_at: chapter.createdAt,
+    updated_at: chapter.updatedAt
   }
 }

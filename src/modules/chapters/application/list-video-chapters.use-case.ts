@@ -1,5 +1,5 @@
+import type { Chapter } from "#/modules/chapters/domain/chapter.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
-import type { VideoChapter } from "#/modules/chapters/infrastructure/storage/table.ts"
 import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
 
 export type ListVideoChaptersDependencies = {
@@ -17,7 +17,7 @@ export class ListVideoChaptersUseCase {
     this.deps = deps
   }
 
-  async execute({ videoId }: ListVideoChaptersInput): Promise<VideoChapter[]> {
+  async execute({ videoId }: ListVideoChaptersInput): Promise<Chapter[]> {
     const video = await this.deps.getVideoById.execute({ videoId })
     return this.deps.chapterRepository.listByVideoId(video.id)
   }

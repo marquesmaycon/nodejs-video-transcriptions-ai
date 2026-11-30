@@ -3,7 +3,7 @@ import { afterEach, describe, it, mock } from "node:test"
 
 import { sampleSegments } from "../../../helpers/database.ts"
 import { mastra } from "#/mastra.ts"
-import type { RawChapter } from "#/modules/chapters/domain.ts"
+import type { RawChapter } from "#/modules/chapters/domain/generated-chapter.ts"
 import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
 import { formatSegmentsForPrompt, normalizeChapters, videoChapterService } from "#/modules/chapters/service.ts"
 

@@ -22,5 +22,5 @@ export const videoChapters = pgTable(
   (table) => [unique().on(table.video_id, table.position)]
 )
 
-export type VideoChapter = typeof videoChapters.$inferSelect
-export type NewVideoChapter = typeof videoChapters.$inferInsert
+export type ChapterRow = typeof videoChapters.$inferSelect
+export type NewChapterRow = typeof videoChapters.$inferInsert

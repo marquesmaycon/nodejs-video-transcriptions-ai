@@ -12,7 +12,7 @@ import {
   resetDatabase,
   sampleSegments
 } from "../../../helpers/database.ts"
-import type { GeneratedChapter } from "#/modules/chapters/domain.ts"
+import type { GeneratedChapter } from "#/modules/chapters/domain/generated-chapter.ts"
 import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
 import { videoChapters } from "#/modules/chapters/infrastructure/storage/table.ts"
 import { videoChapterService } from "#/modules/chapters/service.ts"

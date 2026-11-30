@@ -1,7 +1,11 @@
 import { z } from "zod"
 
 import { mastra } from "#/mastra.ts"
-import { type GeneratedChapter, type RawChapter, rawChapterSchema } from "#/modules/chapters/domain.ts"
+import {
+  type GeneratedChapter,
+  type RawChapter,
+  rawChapterSchema
+} from "#/modules/chapters/domain/generated-chapter.ts"
 import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
 import { formatTimestamp } from "#/modules/chapters/format-timestamp.ts"
 import {

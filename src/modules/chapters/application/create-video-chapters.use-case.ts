@@ -1,6 +1,6 @@
+import type { Chapter } from "#/modules/chapters/domain/chapter.ts"
 import { ChaptersAlreadyExistError } from "#/modules/chapters/errors.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
-import type { VideoChapter } from "#/modules/chapters/infrastructure/storage/table.ts"
 import type { videoChapterService } from "#/modules/chapters/service.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
 import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
@@ -22,7 +22,7 @@ export class CreateVideoChaptersUseCase {
     this.deps = deps
   }
 
-  async execute({ videoId }: CreateVideoChaptersInput): Promise<VideoChapter[]> {
+  async execute({ videoId }: CreateVideoChaptersInput): Promise<Chapter[]> {
     const { getVideoById, transcriptionRepository, chapterRepository, videoChapterService } = this.deps
     const video = await getVideoById.execute({ videoId })
 

@@ -1,7 +1,8 @@
 import { createStep, createWorkflow } from "@mastra/core/workflows"
 import { z } from "zod"
 
-import { generatedChapterSchema } from "#/modules/chapters/domain.ts"
+import { Chapter } from "#/modules/chapters/domain/chapter.ts"
+import { generatedChapterSchema } from "#/modules/chapters/domain/generated-chapter.ts"
 import { videoChapterService } from "#/modules/chapters/service.ts"
 import { getWorkflowDependency } from "#/modules/chapters/workflow-context.ts"
 import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
@@ -60,8 +61,13 @@ const saveChaptersStep = createStep({
   execute: async ({ inputData, runId, requestContext }) =>
     captureStepError(runId, async () => {
       const chapterRepository = getWorkflowDependency(requestContext, "chapterRepository")
-      const rows = await chapterRepository.createMany(inputData.videoId, inputData.chapters)
-      return { chapterIds: rows.map((row) => row.id) }
+      const { videoId } = inputData
+      const chapters = await chapterRepository.createMany(
+        inputData.chapters.map(({ position, title, summary, start_seconds }) =>
+          Chapter.create({ videoId, position, title, summary, startSeconds: start_seconds })
+        )
+      )
+      return { chapterIds: chapters.map((chapter) => chapter.id) }
     })
 })
 
