@@ -2,6 +2,7 @@ import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } from "fastify-type-provider-zod"
 
 import { AiGenerationError } from "#/shared/errors/ai-generation-error.ts"
+import { ConflictError } from "#/shared/errors/conflict-error.ts"
 import { mapDatabaseError } from "#/shared/errors/database-error.ts"
 import { internalServerErrorResponse, responseSerializationErrorResponse } from "#/shared/errors/error-responses.ts"
 import { NotFoundError } from "#/shared/errors/not-found-error.ts"
@@ -41,6 +42,10 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
 
   if (error instanceof NotFoundError) {
     return reply.code(404).send({ error: "NOT_FOUND", message: error.message, statusCode: 404 })
+  }
+
+  if (error instanceof ConflictError) {
+    return reply.code(409).send({ error: "CONFLICT", message: error.message, statusCode: 409 })
   }
 
   const databaseError = mapDatabaseError(error)
