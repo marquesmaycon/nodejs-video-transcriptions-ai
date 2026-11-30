@@ -2,12 +2,12 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import { VideoNotFoundError } from "#/modules/videos/errors.ts"
-import { NotFoundError } from "#/shared/errors/not-found-error.ts"
+import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 
 describe("erros de vídeos", () => {
-  it("VideoNotFoundError é um NotFoundError com a mensagem padrão", () => {
+  it("VideoNotFoundError é uma EntityNotFoundException com a mensagem padrão", () => {
     const error = new VideoNotFoundError()
-    assert.ok(error instanceof NotFoundError)
+    assert.ok(error instanceof EntityNotFoundException)
     assert.equal(error.name, "VideoNotFoundError")
     assert.equal(error.message, "Vídeo não encontrado.")
   })

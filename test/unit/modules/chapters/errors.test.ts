@@ -2,19 +2,19 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import { ChaptersAlreadyExistError, ChaptersNotFoundError } from "#/modules/chapters/errors.ts"
-import { ConflictError } from "#/shared/errors/conflict-error.ts"
-import { NotFoundError } from "#/shared/errors/not-found-error.ts"
+import { EntityAlreadyExistsException } from "#/shared/exceptions/entity-already-exists.exception.ts"
+import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 
 describe("erros de capítulos", () => {
-  it("ChaptersNotFoundError é um NotFoundError com a mensagem padrão", () => {
+  it("ChaptersNotFoundError é uma EntityNotFoundException com a mensagem padrão", () => {
     const error = new ChaptersNotFoundError()
-    assert.ok(error instanceof NotFoundError)
+    assert.ok(error instanceof EntityNotFoundException)
     assert.equal(error.message, "Capítulos não encontrados para este vídeo.")
   })
 
-  it("ChaptersAlreadyExistError é um ConflictError com a mensagem padrão", () => {
+  it("ChaptersAlreadyExistError é uma EntityAlreadyExistsException com a mensagem padrão", () => {
     const error = new ChaptersAlreadyExistError()
-    assert.ok(error instanceof ConflictError)
+    assert.ok(error instanceof EntityAlreadyExistsException)
     assert.equal(error.message, "Este vídeo já possui capítulos.")
   })
 })

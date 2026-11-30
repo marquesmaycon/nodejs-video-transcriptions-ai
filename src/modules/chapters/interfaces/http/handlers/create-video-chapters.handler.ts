@@ -1,6 +1,9 @@
 import type { CreateVideoChaptersUseCase } from "#/modules/chapters/application/create-video-chapters.use-case.ts"
 import type { createVideoChaptersSchema } from "#/modules/chapters/interfaces/http/route-schemas.ts"
 import { toVideoChapter } from "#/modules/chapters/mapper.ts"
+import { conflictResponse, notFoundResponse } from "#/shared/errors/error-responses.ts"
+import { EntityAlreadyExistsException } from "#/shared/exceptions/entity-already-exists.exception.ts"
+import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"
 
 export class CreateVideoChaptersHandler {
@@ -11,8 +14,18 @@ export class CreateVideoChaptersHandler {
   }
 
   handle: ZodRouteHandler<typeof createVideoChaptersSchema> = async (request, reply) => {
-    const chapters = await this.useCase.execute({ videoId: request.params.id })
+    try {
+      const chapters = await this.useCase.execute({ videoId: request.params.id })
 
-    return reply.code(201).send(chapters.map(toVideoChapter))
+      return reply.code(201).send(chapters.map(toVideoChapter))
+    } catch (error) {
+      if (error instanceof EntityNotFoundException) {
+        return reply.code(404).send(notFoundResponse(error.message))
+      }
+      if (error instanceof EntityAlreadyExistsException) {
+        return reply.code(409).send(conflictResponse(error.message))
+      }
+      throw error
+    }
   }
 }

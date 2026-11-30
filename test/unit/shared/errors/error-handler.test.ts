@@ -7,9 +7,7 @@ import { DatabaseError } from "pg"
 
 import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
 import { TranscriptionGenerationError } from "#/modules/transcriptions/errors.ts"
-import { ConflictError } from "#/shared/errors/conflict-error.ts"
 import { errorHandler } from "#/shared/errors/error-handler.ts"
-import { NotFoundError } from "#/shared/errors/not-found-error.ts"
 
 function createContext() {
   const log = { error: mock.fn(), warn: mock.fn() }
@@ -145,27 +143,5 @@ describe("errorHandler", () => {
       statusCode: 502
     })
     assert.equal(log.error.mock.callCount(), 1)
-  })
-
-  it("mapeia NotFoundError para 404 com a mensagem do erro, sem registrar log", () => {
-    const { reply, handle, log } = createContext()
-
-    handle(new NotFoundError("Vídeo não encontrado.") as unknown as FastifyError)
-
-    assert.equal(reply.statusCode, 404)
-    assert.deepEqual(reply.payload, { error: "NOT_FOUND", message: "Vídeo não encontrado.", statusCode: 404 })
-    assert.equal(log.error.mock.callCount(), 0)
-    assert.equal(log.warn.mock.callCount(), 0)
-  })
-
-  it("mapeia ConflictError para 409 com a mensagem do erro, sem registrar log", () => {
-    const { reply, handle, log } = createContext()
-
-    handle(new ConflictError("Este vídeo já possui capítulos.") as unknown as FastifyError)
-
-    assert.equal(reply.statusCode, 409)
-    assert.deepEqual(reply.payload, { error: "CONFLICT", message: "Este vídeo já possui capítulos.", statusCode: 409 })
-    assert.equal(log.error.mock.callCount(), 0)
-    assert.equal(log.warn.mock.callCount(), 0)
   })
 })

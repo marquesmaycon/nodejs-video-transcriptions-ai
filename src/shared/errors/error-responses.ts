@@ -18,3 +18,13 @@ export const responseSerializationErrorResponse: ErrorResponse = {
   message: "Erro ao gerar a resposta.",
   statusCode: 500
 }
+
+/** Entidade não encontrada (`EntityNotFoundException`), com a mensagem da exceção. */
+export function notFoundResponse(message: string) {
+  return { error: "NOT_FOUND", message, statusCode: 404 } satisfies ErrorResponse
+}
+
+/** Entidade já existente (`EntityAlreadyExistsException`), com a mensagem da exceção. */
+export function conflictResponse(message: string) {
+  return { error: "CONFLICT", message, statusCode: 409 } satisfies ErrorResponse
+}

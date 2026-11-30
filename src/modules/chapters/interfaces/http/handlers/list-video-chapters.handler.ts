@@ -1,6 +1,8 @@
 import type { ListVideoChaptersUseCase } from "#/modules/chapters/application/list-video-chapters.use-case.ts"
 import type { listVideoChaptersSchema } from "#/modules/chapters/interfaces/http/route-schemas.ts"
 import { toVideoChapter } from "#/modules/chapters/mapper.ts"
+import { notFoundResponse } from "#/shared/errors/error-responses.ts"
+import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"
 
 export class ListVideoChaptersHandler {
@@ -11,8 +13,15 @@ export class ListVideoChaptersHandler {
   }
 
   handle: ZodRouteHandler<typeof listVideoChaptersSchema> = async (request, reply) => {
-    const chapters = await this.useCase.execute({ videoId: request.params.id })
+    try {
+      const chapters = await this.useCase.execute({ videoId: request.params.id })
 
-    return reply.code(200).send(chapters.map(toVideoChapter))
+      return reply.code(200).send(chapters.map(toVideoChapter))
+    } catch (error) {
+      if (error instanceof EntityNotFoundException) {
+        return reply.code(404).send(notFoundResponse(error.message))
+      }
+      throw error
+    }
   }
 }

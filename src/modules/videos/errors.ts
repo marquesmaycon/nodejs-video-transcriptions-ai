@@ -1,6 +1,6 @@
-import { NotFoundError } from "#/shared/errors/not-found-error.ts"
+import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 
-export class VideoNotFoundError extends NotFoundError {
+export class VideoNotFoundError extends EntityNotFoundException {
   constructor() {
     super("Vídeo não encontrado.")
   }

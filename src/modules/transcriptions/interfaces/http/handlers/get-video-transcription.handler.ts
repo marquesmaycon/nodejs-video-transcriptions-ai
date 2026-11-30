@@ -1,6 +1,8 @@
 import type { GetVideoTranscriptionUseCase } from "#/modules/transcriptions/application/get-video-transcription.use-case.ts"
 import type { getVideoTranscriptionSchema } from "#/modules/transcriptions/interfaces/http/route-schemas.ts"
 import { toVideoTranscription } from "#/modules/transcriptions/mapper.ts"
+import { notFoundResponse } from "#/shared/errors/error-responses.ts"
+import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"
 
 export class GetVideoTranscriptionHandler {
@@ -11,8 +13,15 @@ export class GetVideoTranscriptionHandler {
   }
 
   handle: ZodRouteHandler<typeof getVideoTranscriptionSchema> = async (request, reply) => {
-    const transcription = await this.useCase.execute({ videoId: request.params.id })
+    try {
+      const transcription = await this.useCase.execute({ videoId: request.params.id })
 
-    return reply.code(200).send(toVideoTranscription(transcription))
+      return reply.code(200).send(toVideoTranscription(transcription))
+    } catch (error) {
+      if (error instanceof EntityNotFoundException) {
+        return reply.code(404).send(notFoundResponse(error.message))
+      }
+      throw error
+    }
   }
 }

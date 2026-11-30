@@ -27,7 +27,7 @@ export class CreateVideoChaptersUseCase {
     const video = await getVideoById.execute({ videoId })
 
     // Verifica antes de chamar a IA para não gastar uma geração à toa.
-    // Requisições concorrentes ainda são barradas pela constraint UNIQUE (vira 409 no error handler).
+    // Requisições concorrentes ainda são barradas pela constraint UNIQUE (o erro de banco sobe para a interface).
     const existing = await chapterRepository.listByVideoId(video.id)
     if (existing.length > 0) throw new ChaptersAlreadyExistError()
 

@@ -1,5 +1,7 @@
 import type { DeleteVideoTranscriptionUseCase } from "#/modules/transcriptions/application/delete-video-transcription.use-case.ts"
 import type { deleteVideoTranscriptionSchema } from "#/modules/transcriptions/interfaces/http/route-schemas.ts"
+import { notFoundResponse } from "#/shared/errors/error-responses.ts"
+import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"
 
 export class DeleteVideoTranscriptionHandler {
@@ -10,8 +12,15 @@ export class DeleteVideoTranscriptionHandler {
   }
 
   handle: ZodRouteHandler<typeof deleteVideoTranscriptionSchema> = async (request, reply) => {
-    await this.useCase.execute({ videoId: request.params.id })
+    try {
+      await this.useCase.execute({ videoId: request.params.id })
 
-    return reply.code(204).send(null)
+      return reply.code(204).send(null)
+    } catch (error) {
+      if (error instanceof EntityNotFoundException) {
+        return reply.code(404).send(notFoundResponse(error.message))
+      }
+      throw error
+    }
   }
 }
