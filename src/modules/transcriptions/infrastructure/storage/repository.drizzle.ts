@@ -1,10 +1,21 @@
 import { eq } from "drizzle-orm"
 
 import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
-import { toPersistence } from "#/modules/transcriptions/infrastructure/storage/mapper.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
-import { videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
+import { type TranscriptionRow, videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
 import type { Database } from "#/shared/database/client.ts"
+
+/** Converte a linha do banco na entidade. A transcrição já existe: instancia direto, sem gerar novos valores. */
+function toEntity(row: TranscriptionRow): Transcription {
+  return new Transcription({
+    id: row.id,
+    videoId: row.video_id,
+    content: row.content,
+    segments: row.segments,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  })
+}
 
 export class DrizzleTranscriptionRepository implements TranscriptionRepository {
   private readonly db: Database
@@ -19,23 +30,36 @@ export class DrizzleTranscriptionRepository implements TranscriptionRepository {
       .from(videoTranscriptions)
       .where(eq(videoTranscriptions.video_id, videoId))
       .limit(1)
-    return row ? Transcription.toEntity(row) : undefined
+    return row ? toEntity(row) : undefined
   }
 
   async create(transcription: Transcription): Promise<Transcription> {
-    const [row] = await this.db.insert(videoTranscriptions).values(toPersistence(transcription)).returning()
+    const [row] = await this.db
+      .insert(videoTranscriptions)
+      .values({
+        id: transcription.id,
+        video_id: transcription.videoId,
+        content: transcription.content,
+        segments: transcription.segments,
+        created_at: transcription.createdAt,
+        updated_at: transcription.updatedAt
+      })
+      .returning()
     if (!row) throw new Error("O INSERT da transcrição não retornou nenhuma linha.")
-    return Transcription.toEntity(row)
+    return toEntity(row)
   }
 
   async update(transcription: Transcription): Promise<Transcription | undefined> {
-    const { content, segments, updated_at } = toPersistence(transcription)
     const [row] = await this.db
       .update(videoTranscriptions)
-      .set({ content, segments, updated_at })
+      .set({
+        content: transcription.content,
+        segments: transcription.segments,
+        updated_at: transcription.updatedAt
+      })
       .where(eq(videoTranscriptions.id, transcription.id))
       .returning()
-    return row ? Transcription.toEntity(row) : undefined
+    return row ? toEntity(row) : undefined
   }
 
   async deleteByVideoId(videoId: string): Promise<boolean> {

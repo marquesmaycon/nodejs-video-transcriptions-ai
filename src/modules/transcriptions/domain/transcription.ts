@@ -1,7 +1,6 @@
 import { nanoid } from "nanoid"
 
 import type { TranscriptionSegment } from "#/modules/transcriptions/domain/transcription-segment.ts"
-import type { TranscriptionRow } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
 
 export type TranscriptionProps = {
   id: string
@@ -44,18 +43,6 @@ export class Transcription {
     const now = new Date()
 
     return new Transcription({ id: nanoid(), videoId, content, segments, createdAt: now, updatedAt: now })
-  }
-
-  /** Converte a linha do banco na entidade. A transcrição já existe: instancia direto, sem gerar novos valores. */
-  static toEntity(row: TranscriptionRow): Transcription {
-    return new Transcription({
-      id: row.id,
-      videoId: row.video_id,
-      content: row.content,
-      segments: row.segments,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at
-    })
   }
 
   get content(): string {

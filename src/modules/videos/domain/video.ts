@@ -1,7 +1,6 @@
 import { nanoid } from "nanoid"
 
 import { videoIdService } from "#/modules/videos/domain/services/video-id.ts"
-import type { VideoRow } from "#/modules/videos/infrastructure/storage/tables.ts"
 
 export type VideoProps = {
   id: string
@@ -40,17 +39,6 @@ export class Video {
       externalId: videoIdService.extractFromUrl(url),
       createdAt: now,
       updatedAt: now
-    })
-  }
-
-  /** Converte a linha do banco na entidade. O vídeo já existe: instancia direto, sem gerar novos valores. */
-  static toEntity(row: VideoRow): Video {
-    return new Video({
-      id: row.id,
-      url: row.video_url,
-      externalId: row.video_id,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at
     })
   }
 }

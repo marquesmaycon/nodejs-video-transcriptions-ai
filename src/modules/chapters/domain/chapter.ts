@@ -1,7 +1,5 @@
 import { nanoid } from "nanoid"
 
-import type { ChapterRow } from "#/modules/chapters/infrastructure/storage/tables.ts"
-
 export type ChapterProps = {
   id: string
   videoId: string
@@ -44,19 +42,5 @@ export class Chapter {
     const now = new Date()
 
     return new Chapter({ ...props, id: nanoid(), createdAt: now, updatedAt: now })
-  }
-
-  /** Converte a linha do banco na entidade. O capítulo já existe: instancia direto, sem gerar novos valores. */
-  static toEntity(row: ChapterRow): Chapter {
-    return new Chapter({
-      id: row.id,
-      videoId: row.video_id,
-      position: row.position,
-      title: row.title,
-      summary: row.summary,
-      startSeconds: row.start_seconds,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at
-    })
   }
 }
