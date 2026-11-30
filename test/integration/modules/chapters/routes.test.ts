@@ -86,8 +86,26 @@ describe("rotas de capítulos de vídeos (integração)", () => {
       )
       assert.ok(body.every((chapter: { video_id: string }) => chapter.video_id === video.id))
 
-      const rows = await db.select().from(videoChapters).where(eq(videoChapters.video_id, video.id))
+      const rows = await db
+        .select()
+        .from(videoChapters)
+        .where(eq(videoChapters.video_id, video.id))
+        .orderBy(videoChapters.position)
       assert.equal(rows.length, 3)
+      assert.deepEqual(
+        body,
+        rows.map((row, index) => ({
+          id: row.id,
+          video_id: row.video_id,
+          position: row.position,
+          title: row.title,
+          summary: row.summary,
+          start_seconds: row.start_seconds,
+          start_time: ["00:00", "00:45", "02:10"][index],
+          created_at: row.created_at.toISOString(),
+          updated_at: row.updated_at.toISOString()
+        }))
+      )
     })
 
     it("gera e salva a transcrição simulada quando o vídeo ainda não tem uma", async () => {
@@ -133,6 +151,7 @@ describe("rotas de capítulos de vídeos (integração)", () => {
       assert.equal(rows[0]?.id, legacy.id)
       assert.equal(rows[0]?.content, simulatedTranscription.content)
       assert.deepEqual(rows[0]?.segments, sampleSegments)
+      assert.ok((rows[0]?.updated_at.getTime() ?? 0) > legacy.updated_at.getTime())
     })
 
     it("retorna 409 sem chamar a IA quando o vídeo já possui capítulos", async () => {

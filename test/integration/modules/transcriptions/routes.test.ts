@@ -45,17 +45,21 @@ describe("rotas de transcrição de vídeos (integração)", () => {
       assert.equal(generate.mock.callCount(), 1)
       assert.deepEqual(generate.mock.calls[0]?.arguments, ["https://www.youtube.com/watch?v=dQw4w9WgXcQ"])
 
-      const body = response.json()
-      assert.equal(typeof body.id, "string")
-      assert.equal(body.video_id, video.id)
-      assert.equal(body.content, "Olá, mundo.")
-      assert.deepEqual(body.segments, [{ start_seconds: 0, text: "Olá, mundo." }])
-      assert.ok(!Number.isNaN(Date.parse(body.created_at)))
-
       const rows = await db.select().from(videoTranscriptions).where(eq(videoTranscriptions.video_id, video.id))
       assert.equal(rows.length, 1)
-      assert.equal(rows[0]?.content, "Olá, mundo.")
-      assert.deepEqual(rows[0]?.segments, [{ start_seconds: 0, text: "Olá, mundo." }])
+      const [row] = rows
+      assert.ok(row)
+      assert.equal(row.content, "Olá, mundo.")
+      assert.deepEqual(row.segments, [{ start_seconds: 0, text: "Olá, mundo." }])
+
+      assert.deepEqual(response.json(), {
+        id: row.id,
+        video_id: video.id,
+        content: "Olá, mundo.",
+        segments: [{ start_seconds: 0, text: "Olá, mundo." }],
+        created_at: row.created_at.toISOString(),
+        updated_at: row.updated_at.toISOString()
+      })
     })
 
     it("retorna 409 sem chamar a IA quando o vídeo já possui transcrição", async () => {
