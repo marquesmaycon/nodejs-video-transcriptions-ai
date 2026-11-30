@@ -1,6 +1,6 @@
 import { ListVideoChaptersDTO } from "#/modules/chapters/application/dto/list-video-chapters.dto.ts"
 import type { ListVideoChaptersUseCase } from "#/modules/chapters/application/list-video-chapters.use-case.ts"
-import { timestampService } from "#/modules/chapters/domain/services/timestamp.ts"
+import { formatTimestamp } from "#/modules/chapters/domain/services/timestamp.ts"
 import type { listVideoChaptersSchema } from "#/modules/chapters/interfaces/http/schemas/route-schemas.ts"
 import { notFoundResponse } from "#/shared/errors/error-responses.ts"
 import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
@@ -25,7 +25,7 @@ export class ListVideoChaptersHandler {
           title: chapter.title,
           summary: chapter.summary,
           start_seconds: chapter.startSeconds,
-          start_time: timestampService.format(chapter.startSeconds),
+          start_time: formatTimestamp(chapter.startSeconds),
           created_at: chapter.createdAt,
           updated_at: chapter.updatedAt
         }))

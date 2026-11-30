@@ -1,7 +1,7 @@
 import type { CreateVideoChaptersDTO } from "#/modules/chapters/application/dto/create-video-chapters.dto.ts"
 import { ReturnChapterDTO } from "#/modules/chapters/application/dto/return-chapter.dto.ts"
 import { ChaptersAlreadyExistError } from "#/modules/chapters/application/exceptions.ts"
-import type { videoChapterService } from "#/modules/chapters/infrastructure/ai/service.ts"
+import type { ChaptersGenerator } from "#/modules/chapters/application/ports/chapters-generator.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
 import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
@@ -12,7 +12,7 @@ export type CreateVideoChaptersDependencies = {
   getVideoById: UseCase<GetVideoByIdDTO, ReturnVideoDTO>
   transcriptionRepository: TranscriptionRepository
   chapterRepository: ChapterRepository
-  videoChapterService: Pick<typeof videoChapterService, "generateForVideo">
+  generateVideoChapters: ChaptersGenerator
 }
 
 /** Gera os capítulos do vídeo com IA e os salva. Lança `ChaptersAlreadyExistError` se já existirem. */
@@ -24,7 +24,7 @@ export class CreateVideoChaptersUseCase implements UseCase<CreateVideoChaptersDT
   }
 
   async execute({ videoId }: CreateVideoChaptersDTO): Promise<ReturnChapterDTO[]> {
-    const { getVideoById, transcriptionRepository, chapterRepository, videoChapterService } = this.deps
+    const { getVideoById, transcriptionRepository, chapterRepository, generateVideoChapters } = this.deps
     const video = await getVideoById.execute(new GetVideoByIdDTO({ videoId }))
 
     // Verifica antes de chamar a IA para não gastar uma geração à toa.
@@ -32,7 +32,9 @@ export class CreateVideoChaptersUseCase implements UseCase<CreateVideoChaptersDT
     const existing = await chapterRepository.listByVideoId(video.id)
     if (existing.length > 0) throw new ChaptersAlreadyExistError()
 
-    const chapters = await videoChapterService.generateForVideo(video, { transcriptionRepository, chapterRepository })
+    await generateVideoChapters(video, { transcriptionRepository, chapterRepository })
+
+    const chapters = await chapterRepository.listByVideoId(video.id)
     return chapters.map(ReturnChapterDTO.fromEntity)
   }
 }

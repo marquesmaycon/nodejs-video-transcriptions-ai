@@ -4,7 +4,7 @@ import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from "fas
 import { CreateVideoChaptersUseCase } from "#/modules/chapters/application/create-video-chapters.use-case.ts"
 import { DeleteVideoChaptersUseCase } from "#/modules/chapters/application/delete-video-chapters.use-case.ts"
 import { ListVideoChaptersUseCase } from "#/modules/chapters/application/list-video-chapters.use-case.ts"
-import { videoChapterService } from "#/modules/chapters/infrastructure/ai/service.ts"
+import { runVideoChaptersWorkflow } from "#/modules/chapters/infrastructure/ai/workflow-runner.ts"
 import { DrizzleChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.drizzle.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
 import { CreateVideoChaptersHandler } from "#/modules/chapters/interfaces/http/handlers/create-video-chapters.handler.ts"
@@ -14,7 +14,7 @@ import { videoChapterRoutes } from "#/modules/chapters/interfaces/http/routes.ts
 import { CreateVideoTranscriptionUseCase } from "#/modules/transcriptions/application/create-video-transcription.use-case.ts"
 import { DeleteVideoTranscriptionUseCase } from "#/modules/transcriptions/application/delete-video-transcription.use-case.ts"
 import { GetVideoTranscriptionUseCase } from "#/modules/transcriptions/application/get-video-transcription.use-case.ts"
-import { videoTranscriptionService } from "#/modules/transcriptions/infrastructure/ai/service.ts"
+import { generateTranscription } from "#/modules/transcriptions/infrastructure/ai/transcription-generator.mastra.ts"
 import { DrizzleTranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.drizzle.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
 import { CreateVideoTranscriptionHandler } from "#/modules/transcriptions/interfaces/http/handlers/create-video-transcription.handler.ts"
@@ -53,7 +53,7 @@ function createDefaultRepositories(): AppRepositories {
 
 /**
  * Instancia os request handlers HTTP (um por rota), cada um com o seu use case (relação 1:1).
- * Os use cases recebem repositórios, services de IA e, quando precisam, outros use cases.
+ * Os use cases recebem repositórios, geradores de IA (via ports) e, quando precisam, outros use cases.
  */
 function createHandlers({ videoRepository, transcriptionRepository, chapterRepository }: AppRepositories) {
   const getVideoById = new GetVideoByIdUseCase(videoRepository)
@@ -69,7 +69,11 @@ function createHandlers({ videoRepository, transcriptionRepository, chapterRepos
         new GetVideoTranscriptionUseCase({ getVideoById, transcriptionRepository })
       ),
       createVideoTranscription: new CreateVideoTranscriptionHandler(
-        new CreateVideoTranscriptionUseCase({ getVideoById, transcriptionRepository, videoTranscriptionService })
+        new CreateVideoTranscriptionUseCase({
+          getVideoById,
+          transcriptionRepository,
+          generateTranscription
+        })
       ),
       deleteVideoTranscription: new DeleteVideoTranscriptionHandler(
         new DeleteVideoTranscriptionUseCase({ getVideoById, transcriptionRepository })
@@ -84,7 +88,7 @@ function createHandlers({ videoRepository, transcriptionRepository, chapterRepos
           getVideoById,
           transcriptionRepository,
           chapterRepository,
-          videoChapterService
+          generateVideoChapters: runVideoChaptersWorkflow
         })
       ),
       deleteVideoChapters: new DeleteVideoChaptersHandler(

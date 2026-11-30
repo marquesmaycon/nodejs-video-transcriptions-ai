@@ -3,11 +3,11 @@ import { z } from "zod"
 
 import { Chapter } from "#/modules/chapters/domain/chapter.ts"
 import { generatedChapterSchema } from "#/modules/chapters/domain/generated-chapter.ts"
-import { videoChapterService } from "#/modules/chapters/infrastructure/ai/service.ts"
+import { generateChapters } from "#/modules/chapters/infrastructure/ai/chapters-agent.mastra.ts"
 import { getWorkflowDependency } from "#/modules/chapters/infrastructure/ai/workflow-context.ts"
 import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
 import { transcriptionSegmentSchema } from "#/modules/transcriptions/domain/transcription-segment.ts"
-import { videoTranscriptionService } from "#/modules/transcriptions/infrastructure/ai/service.ts"
+import { generateTranscription } from "#/modules/transcriptions/infrastructure/ai/transcription-generator.mastra.ts"
 import { captureStepError } from "#/shared/ai/step-errors.ts"
 
 // Contratos entre os steps: a saída de cada um é a entrada do seguinte
@@ -31,7 +31,7 @@ const ensureTranscriptionStep = createStep({
         return { videoId, segments: existing.segments }
       }
 
-      const generated = await videoTranscriptionService.generate(videoUrl)
+      const generated = await generateTranscription(videoUrl)
       if (existing) {
         existing.regenerate(generated)
         await transcriptionRepository.update(existing)
@@ -50,7 +50,7 @@ const generateChaptersStep = createStep({
   execute: async ({ inputData, runId }) =>
     captureStepError(runId, async () => ({
       videoId: inputData.videoId,
-      chapters: await videoChapterService.generate(inputData.segments)
+      chapters: await generateChapters(inputData.segments)
     }))
 })
 
@@ -74,7 +74,7 @@ const saveChaptersStep = createStep({
 /**
  * Transcrição (com tempos) → capítulos → persistência, em cadeia.
  * Importe sempre via `mastra.getWorkflow("videoChaptersWorkflow")`, nunca este arquivo direto:
- * os services importam o `mastra`, e importar o workflow primeiro criaria um ciclo de inicialização.
+ * os adapters de IA e o `workflow-runner.ts` importam o `mastra`, e importar o workflow primeiro criaria um ciclo de inicialização.
  */
 export const videoChaptersWorkflow = createWorkflow({
   id: "video-chapters",
