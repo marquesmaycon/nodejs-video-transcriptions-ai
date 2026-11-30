@@ -1,5 +1,5 @@
 import { extractVideoId } from "#/modules/videos/extract-video-id.ts"
-import type { NewVideo, Video } from "#/modules/videos/table.ts"
+import type { NewVideo, Video } from "#/modules/videos/infrastructure/storage/table.ts"
 
 export function buildVideoValues(url: string): NewVideo {
   return {

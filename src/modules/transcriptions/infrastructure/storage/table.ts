@@ -1,10 +1,10 @@
 import { jsonb, pgTable, text } from "drizzle-orm/pg-core"
 
-import { nanoidPrimaryKey, timestamps } from "../../shared/database/columns.ts"
-import { videos } from "../videos/table.ts"
+import { nanoidPrimaryKey, timestamps } from "../../../../shared/database/columns.ts"
+import { videos } from "../../../videos/infrastructure/storage/table.ts"
 // Imports relativos (e não `#/`): o drizzle-kit carrega este arquivo sem a condição `development`,
 // então o alias resolveria para `dist/`. Vale para todos os `*.table.ts` e para `columns.ts`.
-import type { TranscriptionSegment } from "./domain.ts"
+import type { TranscriptionSegment } from "../../domain.ts"
 
 export const videoTranscriptions = pgTable("video_transcriptions", {
   id: nanoidPrimaryKey(),

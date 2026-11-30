@@ -6,8 +6,8 @@ import { eq } from "drizzle-orm"
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
 import { closeDatabase, insertTranscription, insertVideo, resetDatabase } from "../../../helpers/database.ts"
 import { TranscriptionGenerationError } from "#/modules/transcriptions/errors.ts"
+import { videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/table.ts"
 import { videoTranscriptionService } from "#/modules/transcriptions/service.ts"
-import { videoTranscriptions } from "#/modules/transcriptions/table.ts"
 import { db } from "#/shared/database/client.ts"
 
 const route = (id: string) => `/api/v2/videos/${id}/transcriptions`

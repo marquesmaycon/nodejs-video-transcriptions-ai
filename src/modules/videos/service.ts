@@ -1,6 +1,6 @@
 import { videoNotFoundResponse } from "#/modules/videos/errors.ts"
-import type { VideoRepository } from "#/modules/videos/repository.ts"
-import type { Video } from "#/modules/videos/table.ts"
+import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
+import type { Video } from "#/modules/videos/infrastructure/storage/table.ts"
 import { NotFoundError } from "#/shared/errors/not-found-error.ts"
 
 /** Busca o vídeo pelo id ou lança `NotFoundError` (respondido como 404 pelo error handler). */

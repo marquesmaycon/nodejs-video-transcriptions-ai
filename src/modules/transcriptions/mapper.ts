@@ -1,4 +1,4 @@
-import type { VideoTranscription } from "#/modules/transcriptions/table.ts"
+import type { VideoTranscription } from "#/modules/transcriptions/infrastructure/storage/table.ts"
 
 export function toVideoTranscription(row: VideoTranscription) {
   return {

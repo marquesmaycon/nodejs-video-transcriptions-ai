@@ -1,8 +1,8 @@
 import { asc, eq } from "drizzle-orm"
 
 import type { GeneratedChapter } from "#/modules/chapters/domain.ts"
-import type { ChapterRepository } from "#/modules/chapters/repository.ts"
-import { type VideoChapter, videoChapters } from "#/modules/chapters/table.ts"
+import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
+import { type VideoChapter, videoChapters } from "#/modules/chapters/infrastructure/storage/table.ts"
 import type { Database } from "#/shared/database/client.ts"
 
 export class DrizzleChapterRepository implements ChapterRepository {

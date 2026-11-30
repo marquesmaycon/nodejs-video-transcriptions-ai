@@ -1,8 +1,8 @@
 import { desc, eq } from "drizzle-orm"
 
+import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
+import { type Video, videos } from "#/modules/videos/infrastructure/storage/table.ts"
 import { buildVideoValues } from "#/modules/videos/mapper.ts"
-import type { VideoRepository } from "#/modules/videos/repository.ts"
-import { type Video, videos } from "#/modules/videos/table.ts"
 import type { Database } from "#/shared/database/client.ts"
 
 export class DrizzleVideoRepository implements VideoRepository {

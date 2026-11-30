@@ -14,11 +14,11 @@ import {
 } from "../../../helpers/database.ts"
 import type { GeneratedChapter } from "#/modules/chapters/domain.ts"
 import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
+import { videoChapters } from "#/modules/chapters/infrastructure/storage/table.ts"
 import { videoChapterService } from "#/modules/chapters/service.ts"
-import { videoChapters } from "#/modules/chapters/table.ts"
 import { TranscriptionGenerationError } from "#/modules/transcriptions/errors.ts"
+import { videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/table.ts"
 import { videoTranscriptionService } from "#/modules/transcriptions/service.ts"
-import { videoTranscriptions } from "#/modules/transcriptions/table.ts"
 import { db } from "#/shared/database/client.ts"
 
 const route = (id: string) => `/api/v2/videos/${id}/chapters`

@@ -9,7 +9,7 @@ import {
   createChaptersWorkflowContext
 } from "#/modules/chapters/workflow-context.ts"
 import type { TranscriptionSegment } from "#/modules/transcriptions/domain.ts"
-import type { Video } from "#/modules/videos/table.ts"
+import type { Video } from "#/modules/videos/infrastructure/storage/table.ts"
 import { buildPrompt } from "#/shared/ai/build-prompt.ts"
 import { takeStepError } from "#/shared/ai/step-errors.ts"
 import { byStartSeconds } from "#/shared/utils/by-start-seconds.ts"
