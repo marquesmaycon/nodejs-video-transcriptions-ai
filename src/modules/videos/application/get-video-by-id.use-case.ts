@@ -1,6 +1,6 @@
 import type { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
 import { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
-import { VideoNotFoundError } from "#/modules/videos/errors.ts"
+import { VideoNotFoundError } from "#/modules/videos/application/exceptions.ts"
 import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
 import type { UseCase } from "#/shared/application/use-case.ts"
 

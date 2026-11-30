@@ -1,12 +1,12 @@
 import { z } from "zod"
 
-import { mastra } from "#/mastra.ts"
 import {
   type TranscriptionSegment,
   transcriptionSegmentSchema
 } from "#/modules/transcriptions/domain/transcription-segment.ts"
-import { TranscriptionGenerationError } from "#/modules/transcriptions/errors.ts"
+import { TranscriptionGenerationError } from "#/modules/transcriptions/infrastructure/ai/errors.ts"
 import { buildPrompt } from "#/shared/ai/build-prompt.ts"
+import { mastra } from "#/shared/ai/mastra.ts"
 import { byStartSeconds } from "#/shared/utils/by-start-seconds.ts"
 
 /** Texto salvo em `content` quando o vídeo não tem fala. */

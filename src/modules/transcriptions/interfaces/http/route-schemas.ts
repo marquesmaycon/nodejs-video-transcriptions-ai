@@ -1,8 +1,8 @@
 import type { FastifySchema } from "fastify"
 import { z } from "zod"
 
-import { videoTranscriptionSchema } from "#/modules/transcriptions/schema.ts"
-import { videoParamsSchema } from "#/modules/videos/schema.ts"
+import { videoTranscriptionSchema } from "#/modules/transcriptions/interfaces/http/schemas.ts"
+import { videoParamsSchema } from "#/modules/videos/interfaces/http/schemas.ts"
 import { errorResponseSchema, inputErrorResponses } from "#/shared/http/error.schema.ts"
 
 export const getVideoTranscriptionSchema = {

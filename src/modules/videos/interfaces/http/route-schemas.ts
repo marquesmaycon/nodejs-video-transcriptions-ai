@@ -1,6 +1,11 @@
 import type { FastifySchema } from "fastify"
 
-import { createVideoBodySchema, videoListSchema, videoParamsSchema, videoSchema } from "#/modules/videos/schema.ts"
+import {
+  createVideoBodySchema,
+  videoListSchema,
+  videoParamsSchema,
+  videoSchema
+} from "#/modules/videos/interfaces/http/schemas.ts"
 import { commonErrorResponses, errorResponseSchema, inputErrorResponses } from "#/shared/http/error.schema.ts"
 
 export const listVideosSchema = {

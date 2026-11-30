@@ -3,7 +3,7 @@ import { asc, eq } from "drizzle-orm"
 import { Chapter } from "#/modules/chapters/domain/chapter.ts"
 import { toPersistence } from "#/modules/chapters/infrastructure/storage/mapper.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
-import { videoChapters } from "#/modules/chapters/infrastructure/storage/table.ts"
+import { videoChapters } from "#/modules/chapters/infrastructure/storage/tables.ts"
 import type { Database } from "#/shared/database/client.ts"
 
 export class DrizzleChapterRepository implements ChapterRepository {

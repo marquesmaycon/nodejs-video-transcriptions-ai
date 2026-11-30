@@ -3,11 +3,11 @@ import { z } from "zod"
 
 import { Chapter } from "#/modules/chapters/domain/chapter.ts"
 import { generatedChapterSchema } from "#/modules/chapters/domain/generated-chapter.ts"
-import { videoChapterService } from "#/modules/chapters/service.ts"
-import { getWorkflowDependency } from "#/modules/chapters/workflow-context.ts"
+import { videoChapterService } from "#/modules/chapters/infrastructure/ai/service.ts"
+import { getWorkflowDependency } from "#/modules/chapters/infrastructure/ai/workflow-context.ts"
 import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
 import { transcriptionSegmentSchema } from "#/modules/transcriptions/domain/transcription-segment.ts"
-import { videoTranscriptionService } from "#/modules/transcriptions/service.ts"
+import { videoTranscriptionService } from "#/modules/transcriptions/infrastructure/ai/service.ts"
 import { captureStepError } from "#/shared/ai/step-errors.ts"
 
 // Contratos entre os steps: a saída de cada um é a entrada do seguinte

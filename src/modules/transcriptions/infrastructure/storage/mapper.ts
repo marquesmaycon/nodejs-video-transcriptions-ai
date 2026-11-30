@@ -1,5 +1,5 @@
 import type { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
-import type { NewTranscriptionRow } from "#/modules/transcriptions/infrastructure/storage/table.ts"
+import type { NewTranscriptionRow } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
 
 /** Converte a entidade de domínio nos valores de inserção da tabela. */
 export function toPersistence(transcription: Transcription): NewTranscriptionRow {

@@ -1,7 +1,7 @@
 import type { CreateVideoTranscriptionUseCase } from "#/modules/transcriptions/application/create-video-transcription.use-case.ts"
 import { CreateVideoTranscriptionDTO } from "#/modules/transcriptions/application/dto/create-video-transcription.dto.ts"
+import { toVideoTranscription } from "#/modules/transcriptions/interfaces/http/mapper.ts"
 import type { createVideoTranscriptionSchema } from "#/modules/transcriptions/interfaces/http/route-schemas.ts"
-import { toVideoTranscription } from "#/modules/transcriptions/mapper.ts"
 import { conflictResponse, notFoundResponse } from "#/shared/errors/error-responses.ts"
 import { EntityAlreadyExistsException } from "#/shared/exceptions/entity-already-exists.exception.ts"
 import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"

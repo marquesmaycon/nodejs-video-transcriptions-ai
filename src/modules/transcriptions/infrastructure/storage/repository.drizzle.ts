@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
 import { toPersistence } from "#/modules/transcriptions/infrastructure/storage/mapper.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
-import { videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/table.ts"
+import { videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
 import type { Database } from "#/shared/database/client.ts"
 
 export class DrizzleTranscriptionRepository implements TranscriptionRepository {

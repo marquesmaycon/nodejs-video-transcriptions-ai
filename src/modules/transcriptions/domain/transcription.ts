@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid"
 
 import type { TranscriptionSegment } from "#/modules/transcriptions/domain/transcription-segment.ts"
-import type { TranscriptionRow } from "#/modules/transcriptions/infrastructure/storage/table.ts"
+import type { TranscriptionRow } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
 
 export type TranscriptionProps = {
   id: string

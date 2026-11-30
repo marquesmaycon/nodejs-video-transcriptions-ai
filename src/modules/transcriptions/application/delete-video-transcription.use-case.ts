@@ -1,5 +1,5 @@
 import type { DeleteVideoTranscriptionDTO } from "#/modules/transcriptions/application/dto/delete-video-transcription.dto.ts"
-import { TranscriptionNotFoundError } from "#/modules/transcriptions/errors.ts"
+import { TranscriptionNotFoundError } from "#/modules/transcriptions/application/exceptions.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
 import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
 import type { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"

@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid"
 
-import type { ChapterRow } from "#/modules/chapters/infrastructure/storage/table.ts"
+import type { ChapterRow } from "#/modules/chapters/infrastructure/storage/tables.ts"
 
 export type ChapterProps = {
   id: string

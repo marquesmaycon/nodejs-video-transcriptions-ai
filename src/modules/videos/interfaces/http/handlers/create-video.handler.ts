@@ -1,7 +1,7 @@
 import type { CreateVideoUseCase } from "#/modules/videos/application/create-video.use-case.ts"
 import { CreateVideoDTO } from "#/modules/videos/application/dto/create-video.dto.ts"
+import { toVideo } from "#/modules/videos/interfaces/http/mapper.ts"
 import type { createVideoSchema } from "#/modules/videos/interfaces/http/route-schemas.ts"
-import { toVideo } from "#/modules/videos/mapper.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"
 
 export class CreateVideoHandler {

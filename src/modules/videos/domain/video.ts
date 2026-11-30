@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid"
 
-import { extractVideoId } from "#/modules/videos/extract-video-id.ts"
-import type { VideoRow } from "#/modules/videos/infrastructure/storage/table.ts"
+import { extractVideoId } from "#/modules/videos/domain/extract-video-id.ts"
+import type { VideoRow } from "#/modules/videos/infrastructure/storage/tables.ts"
 
 export type VideoProps = {
   id: string

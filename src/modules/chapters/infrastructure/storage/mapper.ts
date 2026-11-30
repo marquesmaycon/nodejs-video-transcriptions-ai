@@ -1,5 +1,5 @@
 import type { Chapter } from "#/modules/chapters/domain/chapter.ts"
-import type { NewChapterRow } from "#/modules/chapters/infrastructure/storage/table.ts"
+import type { NewChapterRow } from "#/modules/chapters/infrastructure/storage/tables.ts"
 
 /** Converte a entidade de domínio nos valores de inserção da tabela. */
 export function toPersistence(chapter: Chapter): NewChapterRow {

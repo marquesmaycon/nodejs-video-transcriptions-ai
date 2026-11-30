@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm"
 import { Video } from "#/modules/videos/domain/video.ts"
 import { toPersistence } from "#/modules/videos/infrastructure/storage/mapper.ts"
 import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
-import { videos } from "#/modules/videos/infrastructure/storage/table.ts"
+import { videos } from "#/modules/videos/infrastructure/storage/tables.ts"
 import type { Database } from "#/shared/database/client.ts"
 
 export class DrizzleVideoRepository implements VideoRepository {

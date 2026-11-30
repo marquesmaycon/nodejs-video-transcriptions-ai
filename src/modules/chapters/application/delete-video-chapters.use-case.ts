@@ -1,5 +1,5 @@
 import type { DeleteVideoChaptersDTO } from "#/modules/chapters/application/dto/delete-video-chapters.dto.ts"
-import { ChaptersNotFoundError } from "#/modules/chapters/errors.ts"
+import { ChaptersNotFoundError } from "#/modules/chapters/application/exceptions.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
 import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
 import type { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"

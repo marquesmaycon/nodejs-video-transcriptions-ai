@@ -4,7 +4,7 @@ import { env } from "./src/env.ts"
 
 export default defineConfig({
   dialect: "postgresql",
-  schema: ["./src/modules/*/infrastructure/storage/table.ts", "./src/shared/**/*.table.ts"],
+  schema: "./src/shared/database/tables.ts",
   out: "./drizzle",
   dbCredentials: {
     url: env.DATABASE_URL
