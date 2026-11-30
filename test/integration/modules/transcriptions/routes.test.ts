@@ -3,16 +3,16 @@ import { after, afterEach, before, beforeEach, describe, it, mock } from "node:t
 
 import { eq } from "drizzle-orm"
 
+import { mockTranscriptionAgent, sentVideoUrl } from "../../../helpers/agents.ts"
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
 import { closeDatabase, insertTranscription, insertVideo, resetDatabase } from "../../../helpers/database.ts"
-import { TranscriptionGenerationError } from "#/modules/transcriptions/infrastructure/ai/errors.ts"
-import { videoTranscriptionService } from "#/modules/transcriptions/infrastructure/ai/service.ts"
 import { videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
 
 const route = (id: string) => `/api/v2/videos/${id}/transcriptions`
 
-const generated = (text: string) => ({ content: text, segments: [{ start_seconds: 0, text }] })
+/** Segmentos como o agente de transcrição devolve (o adapter monta o `content` a partir deles). */
+const agentSegments = (text: string) => [{ start_seconds: 0, text }]
 
 describe("rotas de transcrição de vídeos (integração)", () => {
   let app: TestApp
@@ -37,13 +37,13 @@ describe("rotas de transcrição de vídeos (integração)", () => {
   describe("POST /api/v2/videos/:id/transcriptions", () => {
     it("gera a transcrição com a URL do vídeo, persiste os segmentos e retorna 201", async () => {
       const video = await insertVideo({ video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" })
-      const generate = mock.method(videoTranscriptionService, "generate", async () => generated("Olá, mundo."))
+      const generate = mockTranscriptionAgent(agentSegments("Olá, mundo."))
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
 
       assert.equal(response.statusCode, 201)
       assert.equal(generate.mock.callCount(), 1)
-      assert.deepEqual(generate.mock.calls[0]?.arguments, ["https://www.youtube.com/watch?v=dQw4w9WgXcQ"])
+      assert.equal(sentVideoUrl(generate), "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
 
       const rows = await db.select().from(videoTranscriptions).where(eq(videoTranscriptions.video_id, video.id))
       assert.equal(rows.length, 1)
@@ -65,7 +65,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
     it("retorna 409 sem chamar a IA quando o vídeo já possui transcrição", async () => {
       const video = await insertVideo()
       await insertTranscription({ video_id: video.id })
-      const generate = mock.method(videoTranscriptionService, "generate", async () => generated("nova"))
+      const generate = mockTranscriptionAgent(agentSegments("nova"))
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
 
@@ -80,9 +80,9 @@ describe("rotas de transcrição de vídeos (integração)", () => {
 
     it("retorna 409 quando outra transcrição é salva durante a geração (constraint UNIQUE)", async () => {
       const video = await insertVideo()
-      mock.method(videoTranscriptionService, "generate", async () => {
+      mockTranscriptionAgent(async () => {
         await insertTranscription({ video_id: video.id, content: "concorrente" })
-        return generated("atrasada")
+        return agentSegments("atrasada")
       })
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
@@ -96,7 +96,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
     })
 
     it("retorna 404 sem chamar a IA para um vídeo inexistente", async () => {
-      const generate = mock.method(videoTranscriptionService, "generate", async () => generated("x"))
+      const generate = mockTranscriptionAgent(agentSegments("x"))
 
       const response = await app.inject({ method: "POST", url: route("inexistente") })
 
@@ -107,8 +107,8 @@ describe("rotas de transcrição de vídeos (integração)", () => {
 
     it("retorna 502 e não persiste nada quando a geração falha", async () => {
       const video = await insertVideo()
-      mock.method(videoTranscriptionService, "generate", async () => {
-        throw new TranscriptionGenerationError("Falha ao gerar a transcrição do vídeo.")
+      mockTranscriptionAgent(() => {
+        throw new Error("quota exceeded")
       })
 
       const response = await app.inject({ method: "POST", url: route(video.id) })

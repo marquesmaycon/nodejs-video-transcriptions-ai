@@ -54,7 +54,7 @@ function makeRepository(transcriptions: Transcription[] = []): TranscriptionRepo
 }
 
 const generated = { content: "Olá.", segments: [{ start_seconds: 0, text: "Olá." }] }
-const videoTranscriptionService = { generate: async () => generated }
+const generateTranscription = async () => generated
 
 describe("transcriptions use cases", () => {
   describe("CreateVideoTranscriptionUseCase", () => {
@@ -63,7 +63,7 @@ describe("transcriptions use cases", () => {
       const useCase = new CreateVideoTranscriptionUseCase({
         getVideoById: makeGetVideoById(video),
         transcriptionRepository: makeRepository(transcriptions),
-        videoTranscriptionService
+        generateTranscription
       })
 
       const result = await useCase.execute(new CreateVideoTranscriptionDTO({ videoId: video.id }))
@@ -84,11 +84,9 @@ describe("transcriptions use cases", () => {
       const useCase = new CreateVideoTranscriptionUseCase({
         getVideoById: makeGetVideoById(video),
         transcriptionRepository: makeRepository([Transcription.create({ videoId: video.id, ...generated })]),
-        videoTranscriptionService: {
-          generate: async () => {
-            calls++
-            return generated
-          }
+        generateTranscription: async () => {
+          calls++
+          return generated
         }
       })
 
@@ -103,7 +101,7 @@ describe("transcriptions use cases", () => {
       const useCase = new CreateVideoTranscriptionUseCase({
         getVideoById: makeGetVideoById(),
         transcriptionRepository: makeRepository(),
-        videoTranscriptionService
+        generateTranscription
       })
 
       await assert.rejects(useCase.execute(new CreateVideoTranscriptionDTO({ videoId: "x" })), VideoNotFoundError)

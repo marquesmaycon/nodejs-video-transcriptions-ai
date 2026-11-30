@@ -3,6 +3,7 @@ import { after, afterEach, before, beforeEach, describe, it, mock } from "node:t
 
 import { eq } from "drizzle-orm"
 
+import { mockChaptersAgent, mockTranscriptionAgent, sentPromptText, sentVideoUrl } from "../../../helpers/agents.ts"
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
 import {
   closeDatabase,
@@ -12,25 +13,30 @@ import {
   resetDatabase,
   sampleSegments
 } from "../../../helpers/database.ts"
-import type { GeneratedChapter } from "#/modules/chapters/domain/generated-chapter.ts"
-import { ChaptersGenerationError } from "#/modules/chapters/infrastructure/ai/errors.ts"
-import { videoChapterService } from "#/modules/chapters/infrastructure/ai/service.ts"
+import type { RawChapter } from "#/modules/chapters/domain/generated-chapter.ts"
 import { videoChapters } from "#/modules/chapters/infrastructure/storage/tables.ts"
-import { TranscriptionGenerationError } from "#/modules/transcriptions/infrastructure/ai/errors.ts"
-import { videoTranscriptionService } from "#/modules/transcriptions/infrastructure/ai/service.ts"
 import { videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
 
 const route = (id: string) => `/api/v2/videos/${id}/chapters`
 
-const generatedChapters: GeneratedChapter[] = [
-  { position: 0, title: "Introdução", summary: "Apresentação do curso.", start_seconds: 0 },
-  { position: 1, title: "Instalação", summary: "Instalando o Node.js.", start_seconds: 45 },
-  { position: 2, title: "Resumo", summary: "Recapitulação do conteúdo.", start_seconds: 130 }
+/** Capítulos como o agente de capítulos devolve (o adapter os normaliza e numera). */
+const agentChapters: RawChapter[] = [
+  { title: "Introdução", summary: "Apresentação do curso.", start_seconds: 0 },
+  { title: "Instalação", summary: "Instalando o Node.js.", start_seconds: 45 },
+  { title: "Resumo", summary: "Recapitulação do conteúdo.", start_seconds: 130 }
 ]
 
-/** Transcrição simulada, como se viesse do agente de transcrição. */
-const simulatedTranscription = { content: sampleSegments.map((s) => s.text).join("\n\n"), segments: sampleSegments }
+/** Conteúdo que o adapter de transcrição monta a partir de `sampleSegments`. */
+const simulatedContent = sampleSegments.map((s) => s.text).join("\n\n")
+
+/** Confere que o prompt enviado ao agente de capítulos traz a transcrição em linhas `[mm:ss] texto`. */
+function assertChaptersPromptHasSampleSegments(generateChapters: Parameters<typeof sentPromptText>[0]) {
+  const prompt = sentPromptText(generateChapters)
+  assert.ok(prompt.includes("[00:00] Olá, bem-vindos ao curso."))
+  assert.ok(prompt.includes("[00:45] Agora vamos instalar o Node.js."))
+  assert.ok(prompt.includes("[02:10] Para encerrar, um resumo do que vimos."))
+}
 
 describe("rotas de capítulos de vídeos (integração)", () => {
   let app: TestApp
@@ -56,19 +62,15 @@ describe("rotas de capítulos de vídeos (integração)", () => {
     it("usa a transcrição existente, gera os capítulos, persiste e retorna 201", async () => {
       const video = await insertVideo()
       await insertTranscription({ video_id: video.id })
-      const generateTranscription = mock.method(
-        videoTranscriptionService,
-        "generate",
-        async () => simulatedTranscription
-      )
-      const generateChapters = mock.method(videoChapterService, "generate", async () => generatedChapters)
+      const generateTranscription = mockTranscriptionAgent(sampleSegments)
+      const generateChapters = mockChaptersAgent(agentChapters)
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
 
       assert.equal(response.statusCode, 201)
       assert.equal(generateTranscription.mock.callCount(), 0)
       assert.equal(generateChapters.mock.callCount(), 1)
-      assert.deepEqual(generateChapters.mock.calls[0]?.arguments, [sampleSegments])
+      assertChaptersPromptHasSampleSegments(generateChapters)
 
       const body = response.json()
       assert.deepEqual(
@@ -110,36 +112,28 @@ describe("rotas de capítulos de vídeos (integração)", () => {
 
     it("gera e salva a transcrição simulada quando o vídeo ainda não tem uma", async () => {
       const video = await insertVideo({ video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" })
-      const generateTranscription = mock.method(
-        videoTranscriptionService,
-        "generate",
-        async () => simulatedTranscription
-      )
-      const generateChapters = mock.method(videoChapterService, "generate", async () => generatedChapters)
+      const generateTranscription = mockTranscriptionAgent(sampleSegments)
+      const generateChapters = mockChaptersAgent(agentChapters)
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
 
       assert.equal(response.statusCode, 201)
-      assert.deepEqual(generateTranscription.mock.calls[0]?.arguments, ["https://www.youtube.com/watch?v=dQw4w9WgXcQ"])
-      assert.deepEqual(generateChapters.mock.calls[0]?.arguments, [sampleSegments])
+      assert.equal(sentVideoUrl(generateTranscription), "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+      assertChaptersPromptHasSampleSegments(generateChapters)
 
       const [transcription] = await db
         .select()
         .from(videoTranscriptions)
         .where(eq(videoTranscriptions.video_id, video.id))
-      assert.equal(transcription?.content, simulatedTranscription.content)
+      assert.equal(transcription?.content, simulatedContent)
       assert.deepEqual(transcription?.segments, sampleSegments)
     })
 
     it("regera e atualiza a transcrição antiga, sem tempos, antes de gerar os capítulos", async () => {
       const video = await insertVideo()
       const legacy = await insertTranscription({ video_id: video.id, content: "Texto antigo.", segments: null })
-      const generateTranscription = mock.method(
-        videoTranscriptionService,
-        "generate",
-        async () => simulatedTranscription
-      )
-      mock.method(videoChapterService, "generate", async () => generatedChapters)
+      const generateTranscription = mockTranscriptionAgent(sampleSegments)
+      mockChaptersAgent(agentChapters)
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
 
@@ -149,7 +143,7 @@ describe("rotas de capítulos de vídeos (integração)", () => {
       const rows = await db.select().from(videoTranscriptions).where(eq(videoTranscriptions.video_id, video.id))
       assert.equal(rows.length, 1)
       assert.equal(rows[0]?.id, legacy.id)
-      assert.equal(rows[0]?.content, simulatedTranscription.content)
+      assert.equal(rows[0]?.content, simulatedContent)
       assert.deepEqual(rows[0]?.segments, sampleSegments)
       assert.ok((rows[0]?.updated_at.getTime() ?? 0) > legacy.updated_at.getTime())
     })
@@ -157,12 +151,8 @@ describe("rotas de capítulos de vídeos (integração)", () => {
     it("retorna 409 sem chamar a IA quando o vídeo já possui capítulos", async () => {
       const video = await insertVideo()
       await insertChapter({ video_id: video.id })
-      const generateTranscription = mock.method(
-        videoTranscriptionService,
-        "generate",
-        async () => simulatedTranscription
-      )
-      const generateChapters = mock.method(videoChapterService, "generate", async () => generatedChapters)
+      const generateTranscription = mockTranscriptionAgent(sampleSegments)
+      const generateChapters = mockChaptersAgent(agentChapters)
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
 
@@ -179,9 +169,9 @@ describe("rotas de capítulos de vídeos (integração)", () => {
     it("retorna 409 quando outros capítulos são salvos durante a geração (constraint UNIQUE)", async () => {
       const video = await insertVideo()
       await insertTranscription({ video_id: video.id })
-      mock.method(videoChapterService, "generate", async () => {
+      mockChaptersAgent(async () => {
         await insertChapter({ video_id: video.id, title: "Concorrente" })
-        return generatedChapters
+        return agentChapters
       })
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
@@ -195,7 +185,7 @@ describe("rotas de capítulos de vídeos (integração)", () => {
     })
 
     it("retorna 404 sem chamar a IA para um vídeo inexistente", async () => {
-      const generateChapters = mock.method(videoChapterService, "generate", async () => generatedChapters)
+      const generateChapters = mockChaptersAgent(agentChapters)
 
       const response = await app.inject({ method: "POST", url: route("inexistente") })
 
@@ -206,10 +196,10 @@ describe("rotas de capítulos de vídeos (integração)", () => {
 
     it("retorna 502 TRANSCRIPTION_FAILED e não gera capítulos quando a transcrição falha", async () => {
       const video = await insertVideo()
-      mock.method(videoTranscriptionService, "generate", async () => {
-        throw new TranscriptionGenerationError("Falha ao gerar a transcrição do vídeo.")
+      mockTranscriptionAgent(() => {
+        throw new Error("quota exceeded")
       })
-      const generateChapters = mock.method(videoChapterService, "generate", async () => generatedChapters)
+      const generateChapters = mockChaptersAgent(agentChapters)
 
       const response = await app.inject({ method: "POST", url: route(video.id) })
 
@@ -225,9 +215,9 @@ describe("rotas de capítulos de vídeos (integração)", () => {
 
     it("retorna 502 CHAPTERS_FAILED e não persiste capítulos quando a geração falha", async () => {
       const video = await insertVideo()
-      mock.method(videoTranscriptionService, "generate", async () => simulatedTranscription)
-      mock.method(videoChapterService, "generate", async () => {
-        throw new ChaptersGenerationError("Falha ao gerar os capítulos do vídeo.")
+      mockTranscriptionAgent(sampleSegments)
+      mockChaptersAgent(() => {
+        throw new Error("quota exceeded")
       })
 
       const response = await app.inject({ method: "POST", url: route(video.id) })

@@ -3,12 +3,11 @@ import { afterEach, describe, it, mock } from "node:test"
 
 import { sampleSegments } from "../../../../../helpers/database.ts"
 import type { RawChapter } from "#/modules/chapters/domain/generated-chapter.ts"
-import { ChaptersGenerationError } from "#/modules/chapters/infrastructure/ai/errors.ts"
 import {
   formatSegmentsForPrompt,
-  normalizeChapters,
-  videoChapterService
-} from "#/modules/chapters/infrastructure/ai/service.ts"
+  generateChapters
+} from "#/modules/chapters/infrastructure/ai/chapters-agent.mastra.ts"
+import { ChaptersGenerationError } from "#/modules/chapters/infrastructure/ai/errors.ts"
 import { mastra } from "#/shared/ai/mastra.ts"
 
 const agent = mastra.getAgent("chaptersAgent")
@@ -21,7 +20,7 @@ function mockAgentChapters(chapters: RawChapter[] | undefined) {
   return mock.method(agent, "generate", async () => ({ object: chapters && { chapters } }) as unknown as GenerateResult)
 }
 
-describe("videoChapterService.generate", () => {
+describe("generateChapters", () => {
   afterEach(() => {
     mock.restoreAll()
   })
@@ -29,7 +28,7 @@ describe("videoChapterService.generate", () => {
   it("envia só o texto da transcrição em linhas [mm:ss] pedindo saída estruturada", async () => {
     const generate = mockAgentChapters([{ title: "Introdução", summary: "Abertura.", start_seconds: 0 }])
 
-    await videoChapterService.generate(sampleSegments)
+    await generateChapters(sampleSegments)
 
     assert.equal(generate.mock.callCount(), 1)
     const [messages, options] = generate.mock.calls[0].arguments as unknown as [SentMessages, SentOptions]
@@ -47,7 +46,7 @@ describe("videoChapterService.generate", () => {
       { title: "Introdução", summary: "Abertura.", start_seconds: 3 }
     ])
 
-    const chapters = await videoChapterService.generate(sampleSegments)
+    const chapters = await generateChapters(sampleSegments)
 
     assert.deepEqual(chapters, [
       { position: 0, title: "Introdução", summary: "Abertura.", start_seconds: 0 },
@@ -58,7 +57,7 @@ describe("videoChapterService.generate", () => {
   it("lança ChaptersGenerationError sem chamar o agente quando não há segmentos (vídeo sem fala)", async () => {
     const generate = mockAgentChapters([])
 
-    await assert.rejects(videoChapterService.generate([]), ChaptersGenerationError)
+    await assert.rejects(generateChapters([]), ChaptersGenerationError)
     assert.equal(generate.mock.callCount(), 0)
   })
 
@@ -68,7 +67,7 @@ describe("videoChapterService.generate", () => {
       throw cause
     })
 
-    await assert.rejects(videoChapterService.generate(sampleSegments), (error) => {
+    await assert.rejects(generateChapters(sampleSegments), (error) => {
       assert.ok(error instanceof ChaptersGenerationError)
       assert.equal(error.cause, cause)
       return true
@@ -77,32 +76,11 @@ describe("videoChapterService.generate", () => {
 
   it("lança ChaptersGenerationError quando o modelo não retorna capítulos", async () => {
     mockAgentChapters([])
-    await assert.rejects(videoChapterService.generate(sampleSegments), ChaptersGenerationError)
+    await assert.rejects(generateChapters(sampleSegments), ChaptersGenerationError)
 
     mock.restoreAll()
     mockAgentChapters(undefined)
-    await assert.rejects(videoChapterService.generate(sampleSegments), ChaptersGenerationError)
-  })
-})
-
-describe("normalizeChapters", () => {
-  it("ordena, limita ao último trecho, remove tempos repetidos e força o primeiro em 0", () => {
-    const chapters = normalizeChapters(
-      [
-        { title: "Depois do fim", summary: "Tempo além do vídeo.", start_seconds: 999 },
-        { title: " Meio ", summary: " Parte central. ", start_seconds: 60 },
-        { title: "Meio repetido", summary: "Mesmo tempo.", start_seconds: 60 },
-        { title: "Início", summary: "Abertura.", start_seconds: 12 },
-        { title: "  ", summary: "Sem título.", start_seconds: 80 }
-      ],
-      130
-    )
-
-    assert.deepEqual(chapters, [
-      { position: 0, title: "Início", summary: "Abertura.", start_seconds: 0 },
-      { position: 1, title: "Meio", summary: "Parte central.", start_seconds: 60 },
-      { position: 2, title: "Depois do fim", summary: "Tempo além do vídeo.", start_seconds: 130 }
-    ])
+    await assert.rejects(generateChapters(sampleSegments), ChaptersGenerationError)
   })
 })
 

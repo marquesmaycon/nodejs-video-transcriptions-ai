@@ -68,24 +68,27 @@ function makeChapter(position: number) {
 
 describe("chapters use cases", () => {
   describe("CreateVideoChaptersUseCase", () => {
-    it("gera os capítulos e os devolve como ReturnChapterDTO", async () => {
+    it("gera os capítulos, lê os salvos no repositório e os devolve como ReturnChapterDTO", async () => {
       const generated = [makeChapter(0), makeChapter(1)]
+      const chapterRepository = makeChapterRepository()
       let receivedVideo: { id: string; url: string } | undefined
+      let receivedRepository: ChapterRepository | undefined
       const useCase = new CreateVideoChaptersUseCase({
         getVideoById: makeGetVideoById(video),
         transcriptionRepository,
-        chapterRepository: makeChapterRepository(),
-        videoChapterService: {
-          generateForVideo: async (target) => {
-            receivedVideo = target
-            return generated
-          }
+        chapterRepository,
+        // Simula o workflow: salva os capítulos pelo repositório recebido, sem devolver nada
+        generateVideoChapters: async (target, dependencies) => {
+          receivedVideo = target
+          receivedRepository = dependencies.chapterRepository
+          await dependencies.chapterRepository.createMany(generated)
         }
       })
 
       const result = await useCase.execute(new CreateVideoChaptersDTO({ videoId: video.id }))
 
       assert.equal(receivedVideo, video)
+      assert.equal(receivedRepository, chapterRepository)
       assert.equal(result.length, 2)
       assert.ok(result.every((chapter) => chapter instanceof ReturnChapterDTO))
       assert.ok(result.every((chapter) => !(chapter instanceof Chapter)))
@@ -101,11 +104,8 @@ describe("chapters use cases", () => {
         getVideoById: makeGetVideoById(video),
         transcriptionRepository,
         chapterRepository: makeChapterRepository([makeChapter(0)]),
-        videoChapterService: {
-          generateForVideo: async () => {
-            calls++
-            return []
-          }
+        generateVideoChapters: async () => {
+          calls++
         }
       })
 
@@ -121,7 +121,7 @@ describe("chapters use cases", () => {
         getVideoById: makeGetVideoById(),
         transcriptionRepository,
         chapterRepository: makeChapterRepository(),
-        videoChapterService: { generateForVideo: async () => [] }
+        generateVideoChapters: async () => {}
       })
 
       await assert.rejects(useCase.execute(new CreateVideoChaptersDTO({ videoId: "x" })), VideoNotFoundError)
