@@ -1,11 +1,15 @@
 import assert from "node:assert/strict"
 import { afterEach, describe, it, mock } from "node:test"
 
-import { sampleSegments } from "../../../helpers/database.ts"
-import { mastra } from "#/mastra.ts"
+import { sampleSegments } from "../../../../../helpers/database.ts"
 import type { RawChapter } from "#/modules/chapters/domain/generated-chapter.ts"
-import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
-import { formatSegmentsForPrompt, normalizeChapters, videoChapterService } from "#/modules/chapters/service.ts"
+import { ChaptersGenerationError } from "#/modules/chapters/infrastructure/ai/errors.ts"
+import {
+  formatSegmentsForPrompt,
+  normalizeChapters,
+  videoChapterService
+} from "#/modules/chapters/infrastructure/ai/service.ts"
+import { mastra } from "#/shared/ai/mastra.ts"
 
 const agent = mastra.getAgent("chaptersAgent")
 

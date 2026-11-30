@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { ChaptersAlreadyExistError, ChaptersNotFoundError } from "#/modules/chapters/errors.ts"
+import { ChaptersAlreadyExistError, ChaptersNotFoundError } from "#/modules/chapters/application/exceptions.ts"
 import { EntityAlreadyExistsException } from "#/shared/exceptions/entity-already-exists.exception.ts"
 import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 

@@ -3,7 +3,7 @@ import { describe, it } from "node:test"
 
 import { Video } from "#/modules/videos/domain/video.ts"
 import { toPersistence } from "#/modules/videos/infrastructure/storage/mapper.ts"
-import type { VideoRow } from "#/modules/videos/infrastructure/storage/table.ts"
+import type { VideoRow } from "#/modules/videos/infrastructure/storage/tables.ts"
 
 const row: VideoRow = {
   id: "vid_1",

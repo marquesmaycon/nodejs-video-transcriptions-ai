@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
-import { toVideo } from "#/modules/videos/mapper.ts"
+import { toVideo } from "#/modules/videos/interfaces/http/mapper.ts"
 
 describe("video.mapper", () => {
   describe("toVideo", () => {

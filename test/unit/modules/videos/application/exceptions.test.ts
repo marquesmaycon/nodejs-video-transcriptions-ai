@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { VideoNotFoundError } from "#/modules/videos/errors.ts"
+import { VideoNotFoundError } from "#/modules/videos/application/exceptions.ts"
 import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
 
 describe("erros de vídeos", () => {

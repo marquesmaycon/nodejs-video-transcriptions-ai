@@ -7,14 +7,14 @@ import { CreateVideoChaptersDTO } from "#/modules/chapters/application/dto/creat
 import { DeleteVideoChaptersDTO } from "#/modules/chapters/application/dto/delete-video-chapters.dto.ts"
 import { ListVideoChaptersDTO } from "#/modules/chapters/application/dto/list-video-chapters.dto.ts"
 import { ReturnChapterDTO } from "#/modules/chapters/application/dto/return-chapter.dto.ts"
+import { ChaptersAlreadyExistError, ChaptersNotFoundError } from "#/modules/chapters/application/exceptions.ts"
 import { ListVideoChaptersUseCase } from "#/modules/chapters/application/list-video-chapters.use-case.ts"
 import { Chapter } from "#/modules/chapters/domain/chapter.ts"
-import { ChaptersAlreadyExistError, ChaptersNotFoundError } from "#/modules/chapters/errors.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
 import type { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
 import { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
-import { VideoNotFoundError } from "#/modules/videos/errors.ts"
+import { VideoNotFoundError } from "#/modules/videos/application/exceptions.ts"
 import type { UseCase } from "#/shared/application/use-case.ts"
 
 function makeGetVideoById(video?: ReturnVideoDTO): UseCase<GetVideoByIdDTO, ReturnVideoDTO> {

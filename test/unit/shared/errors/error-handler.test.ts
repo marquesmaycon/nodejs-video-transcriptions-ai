@@ -5,8 +5,8 @@ import { DrizzleQueryError } from "drizzle-orm"
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 import { DatabaseError } from "pg"
 
-import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
-import { TranscriptionGenerationError } from "#/modules/transcriptions/errors.ts"
+import { ChaptersGenerationError } from "#/modules/chapters/infrastructure/ai/errors.ts"
+import { TranscriptionGenerationError } from "#/modules/transcriptions/infrastructure/ai/errors.ts"
 import { errorHandler } from "#/shared/errors/error-handler.ts"
 
 function createContext() {

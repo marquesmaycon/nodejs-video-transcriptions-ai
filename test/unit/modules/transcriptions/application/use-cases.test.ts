@@ -7,13 +7,16 @@ import { CreateVideoTranscriptionDTO } from "#/modules/transcriptions/applicatio
 import { DeleteVideoTranscriptionDTO } from "#/modules/transcriptions/application/dto/delete-video-transcription.dto.ts"
 import { GetVideoTranscriptionDTO } from "#/modules/transcriptions/application/dto/get-video-transcription.dto.ts"
 import { ReturnTranscriptionDTO } from "#/modules/transcriptions/application/dto/return-transcription.dto.ts"
+import {
+  TranscriptionAlreadyExistsError,
+  TranscriptionNotFoundError
+} from "#/modules/transcriptions/application/exceptions.ts"
 import { GetVideoTranscriptionUseCase } from "#/modules/transcriptions/application/get-video-transcription.use-case.ts"
 import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
-import { TranscriptionAlreadyExistsError, TranscriptionNotFoundError } from "#/modules/transcriptions/errors.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
 import type { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
 import { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
-import { VideoNotFoundError } from "#/modules/videos/errors.ts"
+import { VideoNotFoundError } from "#/modules/videos/application/exceptions.ts"
 import type { UseCase } from "#/shared/application/use-case.ts"
 
 function makeGetVideoById(video?: ReturnVideoDTO): UseCase<GetVideoByIdDTO, ReturnVideoDTO> {

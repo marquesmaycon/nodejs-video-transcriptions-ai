@@ -1,10 +1,13 @@
 import { sql } from "drizzle-orm"
 
 import { assertTestDatabase } from "./assert-test-database.ts"
-import { type NewChapterRow, videoChapters } from "#/modules/chapters/infrastructure/storage/table.ts"
+import { type NewChapterRow, videoChapters } from "#/modules/chapters/infrastructure/storage/tables.ts"
 import type { TranscriptionSegment } from "#/modules/transcriptions/domain/transcription-segment.ts"
-import { type NewTranscriptionRow, videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/table.ts"
-import { type NewVideoRow, videos } from "#/modules/videos/infrastructure/storage/table.ts"
+import {
+  type NewTranscriptionRow,
+  videoTranscriptions
+} from "#/modules/transcriptions/infrastructure/storage/tables.ts"
+import { type NewVideoRow, videos } from "#/modules/videos/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
 
 /** Segmentos simulados de uma transcrição com marcação de tempo. */

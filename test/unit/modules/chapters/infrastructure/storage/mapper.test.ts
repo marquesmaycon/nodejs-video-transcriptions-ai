@@ -3,7 +3,7 @@ import { describe, it } from "node:test"
 
 import { Chapter } from "#/modules/chapters/domain/chapter.ts"
 import { toPersistence } from "#/modules/chapters/infrastructure/storage/mapper.ts"
-import type { ChapterRow } from "#/modules/chapters/infrastructure/storage/table.ts"
+import type { ChapterRow } from "#/modules/chapters/infrastructure/storage/tables.ts"
 
 const row: ChapterRow = {
   id: "ch_1",

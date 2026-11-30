@@ -5,10 +5,10 @@ import { CreateVideoUseCase } from "#/modules/videos/application/create-video.us
 import { CreateVideoDTO } from "#/modules/videos/application/dto/create-video.dto.ts"
 import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
 import { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
+import { VideoNotFoundError } from "#/modules/videos/application/exceptions.ts"
 import { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
 import { ListVideosUseCase } from "#/modules/videos/application/list-videos.use-case.ts"
 import { Video } from "#/modules/videos/domain/video.ts"
-import { VideoNotFoundError } from "#/modules/videos/errors.ts"
 import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
 
 function makeRepository(videos: Video[] = []): VideoRepository {

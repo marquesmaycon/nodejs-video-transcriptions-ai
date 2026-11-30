@@ -3,7 +3,7 @@ import { describe, it } from "node:test"
 
 import { ReturnTranscriptionDTO } from "#/modules/transcriptions/application/dto/return-transcription.dto.ts"
 import { TranscriptionSegmentDTO } from "#/modules/transcriptions/application/dto/transcription-segment.dto.ts"
-import { toVideoTranscription } from "#/modules/transcriptions/mapper.ts"
+import { toVideoTranscription } from "#/modules/transcriptions/interfaces/http/mapper.ts"
 
 const createdAt = new Date("2026-01-01T00:00:00.000Z")
 const updatedAt = new Date("2026-01-02T00:00:00.000Z")

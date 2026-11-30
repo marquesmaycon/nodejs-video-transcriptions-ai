@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm"
 
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
 import { closeDatabase, insertVideo, resetDatabase } from "../../../helpers/database.ts"
-import { videos } from "#/modules/videos/infrastructure/storage/table.ts"
+import { videos } from "#/modules/videos/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
 
 describe("rotas de vídeos (integração)", () => {

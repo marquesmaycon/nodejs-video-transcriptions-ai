@@ -3,7 +3,7 @@ import { describe, it } from "node:test"
 
 import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
 import { toPersistence } from "#/modules/transcriptions/infrastructure/storage/mapper.ts"
-import type { TranscriptionRow } from "#/modules/transcriptions/infrastructure/storage/table.ts"
+import type { TranscriptionRow } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
 
 const row: TranscriptionRow = {
   id: "tr_1",
