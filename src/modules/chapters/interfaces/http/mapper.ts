@@ -1,5 +1,5 @@
 import type { ReturnChapterDTO } from "#/modules/chapters/application/dto/return-chapter.dto.ts"
-import { formatTimestamp } from "#/modules/chapters/domain/format-timestamp.ts"
+import { timestampService } from "#/modules/chapters/domain/services/timestamp.ts"
 
 /** Converte o DTO de saída da aplicação no formato de resposta da API. */
 export function toVideoChapter(chapter: ReturnChapterDTO) {
@@ -10,7 +10,7 @@ export function toVideoChapter(chapter: ReturnChapterDTO) {
     title: chapter.title,
     summary: chapter.summary,
     start_seconds: chapter.startSeconds,
-    start_time: formatTimestamp(chapter.startSeconds),
+    start_time: timestampService.format(chapter.startSeconds),
     created_at: chapter.createdAt,
     updated_at: chapter.updatedAt
   }

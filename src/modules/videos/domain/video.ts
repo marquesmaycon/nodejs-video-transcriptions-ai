@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid"
 
-import { extractVideoId } from "#/modules/videos/domain/extract-video-id.ts"
+import { videoIdService } from "#/modules/videos/domain/services/video-id.ts"
 import type { VideoRow } from "#/modules/videos/infrastructure/storage/tables.ts"
 
 export type VideoProps = {
@@ -37,7 +37,7 @@ export class Video {
     return new Video({
       id: nanoid(),
       url,
-      externalId: extractVideoId(url),
+      externalId: videoIdService.extractFromUrl(url),
       createdAt: now,
       updatedAt: now
     })

@@ -1,11 +1,11 @@
 import { z } from "zod"
 
-import { formatTimestamp } from "#/modules/chapters/domain/format-timestamp.ts"
 import {
   type GeneratedChapter,
   type RawChapter,
   rawChapterSchema
 } from "#/modules/chapters/domain/generated-chapter.ts"
+import { timestampService } from "#/modules/chapters/domain/services/timestamp.ts"
 import { ChaptersGenerationError } from "#/modules/chapters/infrastructure/ai/errors.ts"
 import {
   type ChaptersWorkflowDependencies,
@@ -21,7 +21,7 @@ const chaptersOutputSchema = z.object({ chapters: z.array(rawChapterSchema) })
 
 /** Monta o texto enviado ao agente: uma linha `[mm:ss] texto` por segmento. */
 export function formatSegmentsForPrompt(segments: TranscriptionSegment[]) {
-  return segments.map((segment) => `[${formatTimestamp(segment.start_seconds)}] ${segment.text}`).join("\n")
+  return segments.map((segment) => `[${timestampService.format(segment.start_seconds)}] ${segment.text}`).join("\n")
 }
 
 /**
