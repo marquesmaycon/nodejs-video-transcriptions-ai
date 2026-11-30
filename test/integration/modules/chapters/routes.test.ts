@@ -12,13 +12,13 @@ import {
   resetDatabase,
   sampleSegments
 } from "../../../helpers/database.ts"
-import type { GeneratedChapter } from "#/modules/chapters/chapter.domain.ts"
-import { ChaptersGenerationError } from "#/modules/chapters/chapter.errors.ts"
-import { videoChapterService } from "#/modules/chapters/chapter.service.ts"
-import { videoChapters } from "#/modules/chapters/chapter.table.ts"
-import { TranscriptionGenerationError } from "#/modules/transcriptions/transcription.errors.ts"
-import { videoTranscriptionService } from "#/modules/transcriptions/transcription.service.ts"
-import { videoTranscriptions } from "#/modules/transcriptions/transcription.table.ts"
+import type { GeneratedChapter } from "#/modules/chapters/domain.ts"
+import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
+import { videoChapterService } from "#/modules/chapters/service.ts"
+import { videoChapters } from "#/modules/chapters/table.ts"
+import { TranscriptionGenerationError } from "#/modules/transcriptions/errors.ts"
+import { videoTranscriptionService } from "#/modules/transcriptions/service.ts"
+import { videoTranscriptions } from "#/modules/transcriptions/table.ts"
 import { db } from "#/shared/database/client.ts"
 
 const route = (id: string) => `/api/v2/videos/${id}/chapters`

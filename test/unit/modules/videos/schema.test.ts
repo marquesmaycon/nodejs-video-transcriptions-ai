@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { createVideoBodySchema, videoParamsSchema } from "#/modules/videos/video.schema.ts"
+import { createVideoBodySchema, videoParamsSchema } from "#/modules/videos/schema.ts"
 
 describe("createVideoBodySchema", () => {
   for (const url of ["https://example.com/videos/abc123", "http://example.com/watch?v=abc123"]) {

@@ -3,7 +3,7 @@ import { integer, pgTable, text, unique } from "drizzle-orm/pg-core"
 import { nanoidPrimaryKey, timestamps } from "../../shared/database/columns.ts"
 // Imports relativos (e não `#/`): o drizzle-kit carrega este arquivo sem a condição `development`,
 // então o alias resolveria para `dist/`. Vale para todos os `*.table.ts` e para `columns.ts`.
-import { videos } from "../videos/video.table.ts"
+import { videos } from "../videos/table.ts"
 
 export const videoChapters = pgTable(
   "video_chapters",

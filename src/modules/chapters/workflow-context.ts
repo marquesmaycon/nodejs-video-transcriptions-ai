@@ -1,7 +1,7 @@
 import { RequestContext } from "@mastra/core/request-context"
 
-import type { ChapterRepository } from "#/modules/chapters/chapter.repository.ts"
-import type { TranscriptionRepository } from "#/modules/transcriptions/transcription.repository.ts"
+import type { ChapterRepository } from "#/modules/chapters/repository.ts"
+import type { TranscriptionRepository } from "#/modules/transcriptions/repository.ts"
 
 /** Dependências injetadas no workflow de capítulos (via `RequestContext` do Mastra). */
 export type ChaptersWorkflowDependencies = {

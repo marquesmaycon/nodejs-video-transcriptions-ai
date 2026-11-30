@@ -1,11 +1,8 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import {
-  transcriptionAlreadyExistsResponse,
-  transcriptionNotFoundResponse
-} from "#/modules/transcriptions/transcription.errors.ts"
-import { videoNotFoundResponse } from "#/modules/videos/video.errors.ts"
+import { transcriptionAlreadyExistsResponse, transcriptionNotFoundResponse } from "#/modules/transcriptions/errors.ts"
+import { videoNotFoundResponse } from "#/modules/videos/errors.ts"
 import {
   internalServerErrorResponse,
   responseSerializationErrorResponse,

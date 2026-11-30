@@ -1,5 +1,5 @@
-import type { GeneratedChapter } from "#/modules/chapters/chapter.domain.ts"
-import type { VideoChapter } from "#/modules/chapters/chapter.table.ts"
+import type { GeneratedChapter } from "#/modules/chapters/domain.ts"
+import type { VideoChapter } from "#/modules/chapters/table.ts"
 
 export interface ChapterRepository {
   /** Lista os capítulos do vídeo na ordem em que aparecem. */

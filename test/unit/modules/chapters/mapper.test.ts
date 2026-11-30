@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { toVideoChapter } from "#/modules/chapters/chapter.mapper.ts"
-import type { VideoChapter } from "#/modules/chapters/chapter.table.ts"
+import { toVideoChapter } from "#/modules/chapters/mapper.ts"
+import type { VideoChapter } from "#/modules/chapters/table.ts"
 
 describe("video-chapter.mapper", () => {
   describe("toVideoChapter", () => {

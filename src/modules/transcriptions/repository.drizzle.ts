@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm"
 
-import type { TranscriptionRepository } from "#/modules/transcriptions/transcription.repository.ts"
-import type { GeneratedTranscription } from "#/modules/transcriptions/transcription.service.ts"
-import { type VideoTranscription, videoTranscriptions } from "#/modules/transcriptions/transcription.table.ts"
+import type { TranscriptionRepository } from "#/modules/transcriptions/repository.ts"
+import type { GeneratedTranscription } from "#/modules/transcriptions/service.ts"
+import { type VideoTranscription, videoTranscriptions } from "#/modules/transcriptions/table.ts"
 import type { Database } from "#/shared/database/client.ts"
 
 export class DrizzleTranscriptionRepository implements TranscriptionRepository {

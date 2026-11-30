@@ -1,5 +1,5 @@
-import type { GeneratedTranscription } from "#/modules/transcriptions/transcription.service.ts"
-import type { VideoTranscription } from "#/modules/transcriptions/transcription.table.ts"
+import type { GeneratedTranscription } from "#/modules/transcriptions/service.ts"
+import type { VideoTranscription } from "#/modules/transcriptions/table.ts"
 
 export interface TranscriptionRepository {
   findByVideoId(videoId: string): Promise<VideoTranscription | undefined>

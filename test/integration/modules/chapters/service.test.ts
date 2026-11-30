@@ -3,9 +3,9 @@ import { afterEach, describe, it, mock } from "node:test"
 
 import { sampleSegments } from "../../../helpers/database.ts"
 import { mastra } from "#/mastra.ts"
-import type { RawChapter } from "#/modules/chapters/chapter.domain.ts"
-import { ChaptersGenerationError } from "#/modules/chapters/chapter.errors.ts"
-import { formatSegmentsForPrompt, normalizeChapters, videoChapterService } from "#/modules/chapters/chapter.service.ts"
+import type { RawChapter } from "#/modules/chapters/domain.ts"
+import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
+import { formatSegmentsForPrompt, normalizeChapters, videoChapterService } from "#/modules/chapters/service.ts"
 
 const agent = mastra.getAgent("chaptersAgent")
 

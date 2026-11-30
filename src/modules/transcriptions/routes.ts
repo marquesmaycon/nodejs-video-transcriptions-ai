@@ -1,17 +1,14 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 import { z } from "zod"
 
-import {
-  transcriptionAlreadyExistsResponse,
-  transcriptionNotFoundResponse
-} from "#/modules/transcriptions/transcription.errors.ts"
-import { toVideoTranscription } from "#/modules/transcriptions/transcription.mapper.ts"
-import type { TranscriptionRepository } from "#/modules/transcriptions/transcription.repository.ts"
-import { videoTranscriptionSchema } from "#/modules/transcriptions/transcription.schema.ts"
-import { videoTranscriptionService } from "#/modules/transcriptions/transcription.service.ts"
-import type { VideoRepository } from "#/modules/videos/video.repository.ts"
-import { videoParamsSchema } from "#/modules/videos/video.schema.ts"
-import { findVideoOrFail } from "#/modules/videos/video.service.ts"
+import { transcriptionAlreadyExistsResponse, transcriptionNotFoundResponse } from "#/modules/transcriptions/errors.ts"
+import { toVideoTranscription } from "#/modules/transcriptions/mapper.ts"
+import type { TranscriptionRepository } from "#/modules/transcriptions/repository.ts"
+import { videoTranscriptionSchema } from "#/modules/transcriptions/schema.ts"
+import { videoTranscriptionService } from "#/modules/transcriptions/service.ts"
+import type { VideoRepository } from "#/modules/videos/repository.ts"
+import { videoParamsSchema } from "#/modules/videos/schema.ts"
+import { findVideoOrFail } from "#/modules/videos/service.ts"
 import { errorResponseSchema, inputErrorResponses } from "#/shared/http/error.schema.ts"
 
 export type VideoTranscriptionRoutesOptions = {

@@ -1,11 +1,11 @@
 import { createStep, createWorkflow } from "@mastra/core/workflows"
 import { z } from "zod"
 
-import { generatedChapterSchema } from "#/modules/chapters/chapter.domain.ts"
-import { videoChapterService } from "#/modules/chapters/chapter.service.ts"
-import { getWorkflowDependency } from "#/modules/chapters/chapter.workflow-context.ts"
-import { transcriptionSegmentSchema } from "#/modules/transcriptions/transcription.domain.ts"
-import { videoTranscriptionService } from "#/modules/transcriptions/transcription.service.ts"
+import { generatedChapterSchema } from "#/modules/chapters/domain.ts"
+import { videoChapterService } from "#/modules/chapters/service.ts"
+import { getWorkflowDependency } from "#/modules/chapters/workflow-context.ts"
+import { transcriptionSegmentSchema } from "#/modules/transcriptions/domain.ts"
+import { videoTranscriptionService } from "#/modules/transcriptions/service.ts"
 import { captureStepError } from "#/shared/ai/step-errors.ts"
 
 // Contratos entre os steps: a saída de cada um é a entrada do seguinte

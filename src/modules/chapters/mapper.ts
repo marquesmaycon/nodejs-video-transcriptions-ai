@@ -1,5 +1,5 @@
-import type { VideoChapter } from "#/modules/chapters/chapter.table.ts"
 import { formatTimestamp } from "#/modules/chapters/format-timestamp.ts"
+import type { VideoChapter } from "#/modules/chapters/table.ts"
 
 export function toVideoChapter(row: VideoChapter) {
   return {

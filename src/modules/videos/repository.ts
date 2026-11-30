@@ -1,4 +1,4 @@
-import type { Video } from "#/modules/videos/video.table.ts"
+import type { Video } from "#/modules/videos/table.ts"
 
 export interface VideoRepository {
   /** Lista os vídeos, do mais recente para o mais antigo. */

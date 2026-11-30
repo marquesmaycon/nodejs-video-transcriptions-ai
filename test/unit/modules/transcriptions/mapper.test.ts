@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { toVideoTranscription } from "#/modules/transcriptions/transcription.mapper.ts"
-import type { VideoTranscription } from "#/modules/transcriptions/transcription.table.ts"
+import { toVideoTranscription } from "#/modules/transcriptions/mapper.ts"
+import type { VideoTranscription } from "#/modules/transcriptions/table.ts"
 
 describe("video-transcription.mapper", () => {
   describe("toVideoTranscription", () => {

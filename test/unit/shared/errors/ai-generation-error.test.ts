@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { ChaptersGenerationError } from "#/modules/chapters/chapter.errors.ts"
-import { TranscriptionGenerationError } from "#/modules/transcriptions/transcription.errors.ts"
+import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
+import { TranscriptionGenerationError } from "#/modules/transcriptions/errors.ts"
 import { AiGenerationError } from "#/shared/errors/ai-generation-error.ts"
 
 describe("AiGenerationError", () => {

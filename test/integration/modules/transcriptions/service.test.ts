@@ -2,9 +2,9 @@ import assert from "node:assert/strict"
 import { afterEach, describe, it, mock } from "node:test"
 
 import { mastra } from "#/mastra.ts"
-import type { TranscriptionSegment } from "#/modules/transcriptions/transcription.domain.ts"
-import { TranscriptionGenerationError } from "#/modules/transcriptions/transcription.errors.ts"
-import { NO_SPEECH_CONTENT, videoTranscriptionService } from "#/modules/transcriptions/transcription.service.ts"
+import type { TranscriptionSegment } from "#/modules/transcriptions/domain.ts"
+import { TranscriptionGenerationError } from "#/modules/transcriptions/errors.ts"
+import { NO_SPEECH_CONTENT, videoTranscriptionService } from "#/modules/transcriptions/service.ts"
 
 const agent = mastra.getAgent("transcriptionAgent")
 

@@ -1,15 +1,15 @@
 import { z } from "zod"
 
 import { mastra } from "#/mastra.ts"
-import { type GeneratedChapter, type RawChapter, rawChapterSchema } from "#/modules/chapters/chapter.domain.ts"
-import { ChaptersGenerationError } from "#/modules/chapters/chapter.errors.ts"
+import { type GeneratedChapter, type RawChapter, rawChapterSchema } from "#/modules/chapters/domain.ts"
+import { ChaptersGenerationError } from "#/modules/chapters/errors.ts"
+import { formatTimestamp } from "#/modules/chapters/format-timestamp.ts"
 import {
   type ChaptersWorkflowDependencies,
   createChaptersWorkflowContext
-} from "#/modules/chapters/chapter.workflow-context.ts"
-import { formatTimestamp } from "#/modules/chapters/format-timestamp.ts"
-import type { TranscriptionSegment } from "#/modules/transcriptions/transcription.domain.ts"
-import type { Video } from "#/modules/videos/video.table.ts"
+} from "#/modules/chapters/workflow-context.ts"
+import type { TranscriptionSegment } from "#/modules/transcriptions/domain.ts"
+import type { Video } from "#/modules/videos/table.ts"
 import { buildPrompt } from "#/shared/ai/build-prompt.ts"
 import { takeStepError } from "#/shared/ai/step-errors.ts"
 import { byStartSeconds } from "#/shared/utils/by-start-seconds.ts"

@@ -1,14 +1,9 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 
-import { toVideo } from "#/modules/videos/video.mapper.ts"
-import type { VideoRepository } from "#/modules/videos/video.repository.ts"
-import {
-  createVideoBodySchema,
-  videoListSchema,
-  videoParamsSchema,
-  videoSchema
-} from "#/modules/videos/video.schema.ts"
-import { findVideoOrFail } from "#/modules/videos/video.service.ts"
+import { toVideo } from "#/modules/videos/mapper.ts"
+import type { VideoRepository } from "#/modules/videos/repository.ts"
+import { createVideoBodySchema, videoListSchema, videoParamsSchema, videoSchema } from "#/modules/videos/schema.ts"
+import { findVideoOrFail } from "#/modules/videos/service.ts"
 import { commonErrorResponses, errorResponseSchema, inputErrorResponses } from "#/shared/http/error.schema.ts"
 
 export type VideoRoutesOptions = {
