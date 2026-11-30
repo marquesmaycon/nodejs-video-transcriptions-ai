@@ -1,7 +1,7 @@
-import type { ErrorResponse } from "#/shared/http/error.schema.ts"
+import { NotFoundError } from "#/shared/errors/not-found-error.ts"
 
-export const videoNotFoundResponse: ErrorResponse = {
-  error: "NOT_FOUND",
-  message: "Vídeo não encontrado.",
-  statusCode: 404
+export class VideoNotFoundError extends NotFoundError {
+  constructor() {
+    super("Vídeo não encontrado.")
+  }
 }

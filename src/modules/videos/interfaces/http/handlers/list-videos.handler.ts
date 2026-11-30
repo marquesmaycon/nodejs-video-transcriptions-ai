@@ -1,18 +1,18 @@
-import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
+import type { ListVideosUseCase } from "#/modules/videos/application/list-videos.use-case.ts"
 import type { listVideosSchema } from "#/modules/videos/interfaces/http/route-schemas.ts"
 import { toVideo } from "#/modules/videos/mapper.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"
 
 export class ListVideosHandler {
-  private readonly videoRepository: VideoRepository
+  private readonly useCase: ListVideosUseCase
 
-  constructor(videoRepository: VideoRepository) {
-    this.videoRepository = videoRepository
+  constructor(useCase: ListVideosUseCase) {
+    this.useCase = useCase
   }
 
   handle: ZodRouteHandler<typeof listVideosSchema> = async (_request, reply) => {
-    const result = await this.videoRepository.list()
+    const videos = await this.useCase.execute()
 
-    return reply.code(200).send(result.map(toVideo))
+    return reply.code(200).send(videos.map(toVideo))
   }
 }

@@ -1,6 +1,9 @@
 import Fastify, { type FastifyServerOptions } from "fastify"
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from "fastify-type-provider-zod"
 
+import { CreateVideoChaptersUseCase } from "#/modules/chapters/application/create-video-chapters.use-case.ts"
+import { DeleteVideoChaptersUseCase } from "#/modules/chapters/application/delete-video-chapters.use-case.ts"
+import { ListVideoChaptersUseCase } from "#/modules/chapters/application/list-video-chapters.use-case.ts"
 import { DrizzleChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.drizzle.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
 import { CreateVideoChaptersHandler } from "#/modules/chapters/interfaces/http/handlers/create-video-chapters.handler.ts"
@@ -8,6 +11,9 @@ import { DeleteVideoChaptersHandler } from "#/modules/chapters/interfaces/http/h
 import { ListVideoChaptersHandler } from "#/modules/chapters/interfaces/http/handlers/list-video-chapters.handler.ts"
 import { videoChapterRoutes } from "#/modules/chapters/interfaces/http/routes.ts"
 import { videoChapterService } from "#/modules/chapters/service.ts"
+import { CreateVideoTranscriptionUseCase } from "#/modules/transcriptions/application/create-video-transcription.use-case.ts"
+import { DeleteVideoTranscriptionUseCase } from "#/modules/transcriptions/application/delete-video-transcription.use-case.ts"
+import { GetVideoTranscriptionUseCase } from "#/modules/transcriptions/application/get-video-transcription.use-case.ts"
 import { DrizzleTranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.drizzle.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
 import { CreateVideoTranscriptionHandler } from "#/modules/transcriptions/interfaces/http/handlers/create-video-transcription.handler.ts"
@@ -15,6 +21,9 @@ import { DeleteVideoTranscriptionHandler } from "#/modules/transcriptions/interf
 import { GetVideoTranscriptionHandler } from "#/modules/transcriptions/interfaces/http/handlers/get-video-transcription.handler.ts"
 import { videoTranscriptionRoutes } from "#/modules/transcriptions/interfaces/http/routes.ts"
 import { videoTranscriptionService } from "#/modules/transcriptions/service.ts"
+import { CreateVideoUseCase } from "#/modules/videos/application/create-video.use-case.ts"
+import { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
+import { ListVideosUseCase } from "#/modules/videos/application/list-videos.use-case.ts"
 import { DrizzleVideoRepository } from "#/modules/videos/infrastructure/storage/repository.drizzle.ts"
 import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
 import { CreateVideoHandler } from "#/modules/videos/interfaces/http/handlers/create-video.handler.ts"
@@ -42,32 +51,45 @@ function createDefaultRepositories(): AppRepositories {
   }
 }
 
-/** Instancia os request handlers HTTP (um por rota), injetando repositórios e services. */
+/**
+ * Instancia os request handlers HTTP (um por rota), cada um com o seu use case (relação 1:1).
+ * Os use cases recebem repositórios, services de IA e, quando precisam, outros use cases.
+ */
 function createHandlers({ videoRepository, transcriptionRepository, chapterRepository }: AppRepositories) {
+  const getVideoById = new GetVideoByIdUseCase(videoRepository)
+
   return {
     videos: {
-      listVideos: new ListVideosHandler(videoRepository),
-      getVideoById: new GetVideoByIdHandler(videoRepository),
-      createVideo: new CreateVideoHandler(videoRepository)
+      listVideos: new ListVideosHandler(new ListVideosUseCase(videoRepository)),
+      getVideoById: new GetVideoByIdHandler(getVideoById),
+      createVideo: new CreateVideoHandler(new CreateVideoUseCase(videoRepository))
     },
     transcriptions: {
-      getVideoTranscription: new GetVideoTranscriptionHandler({ videoRepository, transcriptionRepository }),
-      createVideoTranscription: new CreateVideoTranscriptionHandler({
-        videoRepository,
-        transcriptionRepository,
-        transcriptionService: videoTranscriptionService
-      }),
-      deleteVideoTranscription: new DeleteVideoTranscriptionHandler({ videoRepository, transcriptionRepository })
+      getVideoTranscription: new GetVideoTranscriptionHandler(
+        new GetVideoTranscriptionUseCase({ getVideoById, transcriptionRepository })
+      ),
+      createVideoTranscription: new CreateVideoTranscriptionHandler(
+        new CreateVideoTranscriptionUseCase({ getVideoById, transcriptionRepository, videoTranscriptionService })
+      ),
+      deleteVideoTranscription: new DeleteVideoTranscriptionHandler(
+        new DeleteVideoTranscriptionUseCase({ getVideoById, transcriptionRepository })
+      )
     },
     chapters: {
-      listVideoChapters: new ListVideoChaptersHandler({ videoRepository, chapterRepository }),
-      createVideoChapters: new CreateVideoChaptersHandler({
-        videoRepository,
-        transcriptionRepository,
-        chapterRepository,
-        chapterService: videoChapterService
-      }),
-      deleteVideoChapters: new DeleteVideoChaptersHandler({ videoRepository, chapterRepository })
+      listVideoChapters: new ListVideoChaptersHandler(
+        new ListVideoChaptersUseCase({ getVideoById, chapterRepository })
+      ),
+      createVideoChapters: new CreateVideoChaptersHandler(
+        new CreateVideoChaptersUseCase({
+          getVideoById,
+          transcriptionRepository,
+          chapterRepository,
+          videoChapterService
+        })
+      ),
+      deleteVideoChapters: new DeleteVideoChaptersHandler(
+        new DeleteVideoChaptersUseCase({ getVideoById, chapterRepository })
+      )
     }
   }
 }
