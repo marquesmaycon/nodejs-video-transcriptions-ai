@@ -1,15 +1,15 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { Chapter } from "#/modules/chapters/domain/chapter.ts"
+import { ReturnChapterDTO } from "#/modules/chapters/application/dto/return-chapter.dto.ts"
 import { toVideoChapter } from "#/modules/chapters/mapper.ts"
 
 describe("video-chapter.mapper", () => {
   describe("toVideoChapter", () => {
-    it("mapeia a entidade para o formato da API, com start_time formatado", () => {
+    it("mapeia o DTO de saída para o formato da API, com start_time formatado", () => {
       const createdAt = new Date("2026-01-01T00:00:00.000Z")
       const updatedAt = new Date("2026-01-02T00:00:00.000Z")
-      const chapter = new Chapter({
+      const chapter = new ReturnChapterDTO({
         id: "ch_1",
         videoId: "vid_1",
         position: 1,
