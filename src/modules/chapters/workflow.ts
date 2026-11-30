@@ -4,7 +4,8 @@ import { z } from "zod"
 import { generatedChapterSchema } from "#/modules/chapters/domain.ts"
 import { videoChapterService } from "#/modules/chapters/service.ts"
 import { getWorkflowDependency } from "#/modules/chapters/workflow-context.ts"
-import { transcriptionSegmentSchema } from "#/modules/transcriptions/domain.ts"
+import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
+import { transcriptionSegmentSchema } from "#/modules/transcriptions/domain/transcription-segment.ts"
 import { videoTranscriptionService } from "#/modules/transcriptions/service.ts"
 import { captureStepError } from "#/shared/ai/step-errors.ts"
 
@@ -31,9 +32,10 @@ const ensureTranscriptionStep = createStep({
 
       const generated = await videoTranscriptionService.generate(videoUrl)
       if (existing) {
-        await transcriptionRepository.update(videoId, generated)
+        existing.regenerate(generated)
+        await transcriptionRepository.update(existing)
       } else {
-        await transcriptionRepository.create(videoId, generated)
+        await transcriptionRepository.create(Transcription.create({ videoId, ...generated }))
       }
 
       return { videoId, segments: generated.segments }

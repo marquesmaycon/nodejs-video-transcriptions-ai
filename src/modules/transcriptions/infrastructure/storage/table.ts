@@ -4,7 +4,7 @@ import { nanoidPrimaryKey, timestamps } from "../../../../shared/database/column
 import { videos } from "../../../videos/infrastructure/storage/table.ts"
 // Imports relativos (e não `#/`): o drizzle-kit carrega este arquivo sem a condição `development`,
 // então o alias resolveria para `dist/`. Vale para todos os `*.table.ts` e para `columns.ts`.
-import type { TranscriptionSegment } from "../../domain.ts"
+import type { TranscriptionSegment } from "../../domain/transcription-segment.ts"
 
 export const videoTranscriptions = pgTable("video_transcriptions", {
   id: nanoidPrimaryKey(),
@@ -19,5 +19,5 @@ export const videoTranscriptions = pgTable("video_transcriptions", {
   ...timestamps()
 })
 
-export type VideoTranscription = typeof videoTranscriptions.$inferSelect
-export type NewVideoTranscription = typeof videoTranscriptions.$inferInsert
+export type TranscriptionRow = typeof videoTranscriptions.$inferSelect
+export type NewTranscriptionRow = typeof videoTranscriptions.$inferInsert

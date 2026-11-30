@@ -1,6 +1,6 @@
+import type { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
 import { TranscriptionNotFoundError } from "#/modules/transcriptions/errors.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
-import type { VideoTranscription } from "#/modules/transcriptions/infrastructure/storage/table.ts"
 import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
 
 export type GetVideoTranscriptionDependencies = {
@@ -18,7 +18,7 @@ export class GetVideoTranscriptionUseCase {
     this.deps = deps
   }
 
-  async execute({ videoId }: GetVideoTranscriptionInput): Promise<VideoTranscription> {
+  async execute({ videoId }: GetVideoTranscriptionInput): Promise<Transcription> {
     const video = await this.deps.getVideoById.execute({ videoId })
 
     const transcription = await this.deps.transcriptionRepository.findByVideoId(video.id)

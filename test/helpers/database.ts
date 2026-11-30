@@ -2,11 +2,8 @@ import { sql } from "drizzle-orm"
 
 import { assertTestDatabase } from "./assert-test-database.ts"
 import { type NewVideoChapter, videoChapters } from "#/modules/chapters/infrastructure/storage/table.ts"
-import type { TranscriptionSegment } from "#/modules/transcriptions/domain.ts"
-import {
-  type NewVideoTranscription,
-  videoTranscriptions
-} from "#/modules/transcriptions/infrastructure/storage/table.ts"
+import type { TranscriptionSegment } from "#/modules/transcriptions/domain/transcription-segment.ts"
+import { type NewTranscriptionRow, videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/table.ts"
 import { type NewVideoRow, videos } from "#/modules/videos/infrastructure/storage/table.ts"
 import { db } from "#/shared/database/client.ts"
 
@@ -36,7 +33,7 @@ export async function insertVideo(values: Partial<NewVideoRow> = {}) {
 }
 
 export async function insertTranscription(
-  values: Pick<NewVideoTranscription, "video_id"> & Partial<NewVideoTranscription>
+  values: Pick<NewTranscriptionRow, "video_id"> & Partial<NewTranscriptionRow>
 ) {
   const [transcription] = await db
     .insert(videoTranscriptions)

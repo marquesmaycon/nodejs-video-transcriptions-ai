@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm"
 
+import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
+import { toPersistence } from "#/modules/transcriptions/infrastructure/storage/mapper.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
-import { type VideoTranscription, videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/table.ts"
-import type { GeneratedTranscription } from "#/modules/transcriptions/service.ts"
+import { videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/table.ts"
 import type { Database } from "#/shared/database/client.ts"
 
 export class DrizzleTranscriptionRepository implements TranscriptionRepository {
@@ -12,34 +13,29 @@ export class DrizzleTranscriptionRepository implements TranscriptionRepository {
     this.db = db
   }
 
-  async findByVideoId(videoId: string): Promise<VideoTranscription | undefined> {
-    const [transcription] = await this.db
+  async findByVideoId(videoId: string): Promise<Transcription | undefined> {
+    const [row] = await this.db
       .select()
       .from(videoTranscriptions)
       .where(eq(videoTranscriptions.video_id, videoId))
       .limit(1)
-    return transcription
+    return row ? Transcription.toEntity(row) : undefined
   }
 
-  async create(videoId: string, { content, segments }: GeneratedTranscription): Promise<VideoTranscription> {
-    const [transcription] = await this.db
-      .insert(videoTranscriptions)
-      .values({ video_id: videoId, content, segments })
-      .returning()
-    if (!transcription) throw new Error("O INSERT da transcrição não retornou nenhuma linha.")
-    return transcription
+  async create(transcription: Transcription): Promise<Transcription> {
+    const [row] = await this.db.insert(videoTranscriptions).values(toPersistence(transcription)).returning()
+    if (!row) throw new Error("O INSERT da transcrição não retornou nenhuma linha.")
+    return Transcription.toEntity(row)
   }
 
-  async update(
-    videoId: string,
-    { content, segments }: GeneratedTranscription
-  ): Promise<VideoTranscription | undefined> {
-    const [transcription] = await this.db
+  async update(transcription: Transcription): Promise<Transcription | undefined> {
+    const { content, segments, updated_at } = toPersistence(transcription)
+    const [row] = await this.db
       .update(videoTranscriptions)
-      .set({ content, segments })
-      .where(eq(videoTranscriptions.video_id, videoId))
+      .set({ content, segments, updated_at })
+      .where(eq(videoTranscriptions.id, transcription.id))
       .returning()
-    return transcription
+    return row ? Transcription.toEntity(row) : undefined
   }
 
   async deleteByVideoId(videoId: string): Promise<boolean> {

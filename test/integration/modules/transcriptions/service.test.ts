@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { afterEach, describe, it, mock } from "node:test"
 
 import { mastra } from "#/mastra.ts"
-import type { TranscriptionSegment } from "#/modules/transcriptions/domain.ts"
+import type { TranscriptionSegment } from "#/modules/transcriptions/domain/transcription-segment.ts"
 import { TranscriptionGenerationError } from "#/modules/transcriptions/errors.ts"
 import { NO_SPEECH_CONTENT, videoTranscriptionService } from "#/modules/transcriptions/service.ts"
 

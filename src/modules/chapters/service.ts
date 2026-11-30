@@ -8,7 +8,7 @@ import {
   type ChaptersWorkflowDependencies,
   createChaptersWorkflowContext
 } from "#/modules/chapters/workflow-context.ts"
-import type { TranscriptionSegment } from "#/modules/transcriptions/domain.ts"
+import type { TranscriptionSegment } from "#/modules/transcriptions/domain/transcription-segment.ts"
 import type { Video } from "#/modules/videos/domain/video.ts"
 import { buildPrompt } from "#/shared/ai/build-prompt.ts"
 import { takeStepError } from "#/shared/ai/step-errors.ts"

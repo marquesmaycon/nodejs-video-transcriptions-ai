@@ -1,12 +1,13 @@
-import type { VideoTranscription } from "#/modules/transcriptions/infrastructure/storage/table.ts"
+import type { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
 
-export function toVideoTranscription(row: VideoTranscription) {
+/** Converte a entidade no formato de resposta da API. */
+export function toVideoTranscription(transcription: Transcription) {
   return {
-    id: row.id,
-    video_id: row.video_id,
-    content: row.content,
-    segments: row.segments,
-    created_at: row.created_at,
-    updated_at: row.updated_at
+    id: transcription.id,
+    video_id: transcription.videoId,
+    content: transcription.content,
+    segments: transcription.segments,
+    created_at: transcription.createdAt,
+    updated_at: transcription.updatedAt
   }
 }

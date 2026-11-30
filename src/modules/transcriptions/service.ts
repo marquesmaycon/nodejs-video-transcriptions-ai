@@ -1,7 +1,10 @@
 import { z } from "zod"
 
 import { mastra } from "#/mastra.ts"
-import { type TranscriptionSegment, transcriptionSegmentSchema } from "#/modules/transcriptions/domain.ts"
+import {
+  type TranscriptionSegment,
+  transcriptionSegmentSchema
+} from "#/modules/transcriptions/domain/transcription-segment.ts"
 import { TranscriptionGenerationError } from "#/modules/transcriptions/errors.ts"
 import { buildPrompt } from "#/shared/ai/build-prompt.ts"
 import { byStartSeconds } from "#/shared/utils/by-start-seconds.ts"

@@ -1,11 +1,10 @@
-import type { VideoTranscription } from "#/modules/transcriptions/infrastructure/storage/table.ts"
-import type { GeneratedTranscription } from "#/modules/transcriptions/service.ts"
+import type { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
 
 export interface TranscriptionRepository {
-  findByVideoId(videoId: string): Promise<VideoTranscription | undefined>
-  create(videoId: string, transcription: GeneratedTranscription): Promise<VideoTranscription>
-  /** Substitui o conteúdo da transcrição do vídeo (usado para regerar transcrições antigas, sem tempos). */
-  update(videoId: string, transcription: GeneratedTranscription): Promise<VideoTranscription | undefined>
+  findByVideoId(videoId: string): Promise<Transcription | undefined>
+  create(transcription: Transcription): Promise<Transcription>
+  /** Persiste o conteúdo atual da transcrição (usado para regerar transcrições antigas, sem tempos). */
+  update(transcription: Transcription): Promise<Transcription | undefined>
   /** Remove a transcrição do vídeo. Retorna `false` se não havia transcrição. */
   deleteByVideoId(videoId: string): Promise<boolean>
 }

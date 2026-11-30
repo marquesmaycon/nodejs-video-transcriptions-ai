@@ -1,6 +1,6 @@
+import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
 import { TranscriptionAlreadyExistsError } from "#/modules/transcriptions/errors.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
-import type { VideoTranscription } from "#/modules/transcriptions/infrastructure/storage/table.ts"
 import type { videoTranscriptionService } from "#/modules/transcriptions/service.ts"
 import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
 
@@ -20,7 +20,7 @@ export class CreateVideoTranscriptionUseCase {
     this.deps = deps
   }
 
-  async execute({ videoId }: CreateVideoTranscriptionInput): Promise<VideoTranscription> {
+  async execute({ videoId }: CreateVideoTranscriptionInput): Promise<Transcription> {
     const { getVideoById, transcriptionRepository, videoTranscriptionService } = this.deps
     const video = await getVideoById.execute({ videoId })
 
@@ -31,6 +31,6 @@ export class CreateVideoTranscriptionUseCase {
     }
 
     const generated = await videoTranscriptionService.generate(video.url)
-    return transcriptionRepository.create(video.id, generated)
+    return transcriptionRepository.create(Transcription.create({ videoId: video.id, ...generated }))
   }
 }
