@@ -1,3 +1,4 @@
+import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
 import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
 import type { getVideoSchema } from "#/modules/videos/interfaces/http/route-schemas.ts"
 import { toVideo } from "#/modules/videos/mapper.ts"
@@ -14,7 +15,7 @@ export class GetVideoByIdHandler {
 
   handle: ZodRouteHandler<typeof getVideoSchema> = async (request, reply) => {
     try {
-      const video = await this.useCase.execute({ videoId: request.params.id })
+      const video = await this.useCase.execute(new GetVideoByIdDTO({ videoId: request.params.id }))
 
       return reply.code(200).send(toVideo(video))
     } catch (error) {

@@ -1,29 +1,30 @@
-import type { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
+import type { GetVideoTranscriptionDTO } from "#/modules/transcriptions/application/dto/get-video-transcription.dto.ts"
+import { ReturnTranscriptionDTO } from "#/modules/transcriptions/application/dto/return-transcription.dto.ts"
 import { TranscriptionNotFoundError } from "#/modules/transcriptions/errors.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
-import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
+import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
+import type { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
+import type { UseCase } from "#/shared/application/use-case.ts"
 
 export type GetVideoTranscriptionDependencies = {
-  getVideoById: Pick<GetVideoByIdUseCase, "execute">
+  getVideoById: UseCase<GetVideoByIdDTO, ReturnVideoDTO>
   transcriptionRepository: TranscriptionRepository
 }
 
-export type GetVideoTranscriptionInput = { videoId: string }
-
 /** Retorna a transcrição do vídeo ou lança `TranscriptionNotFoundError`. */
-export class GetVideoTranscriptionUseCase {
+export class GetVideoTranscriptionUseCase implements UseCase<GetVideoTranscriptionDTO, ReturnTranscriptionDTO> {
   private readonly deps: GetVideoTranscriptionDependencies
 
   constructor(deps: GetVideoTranscriptionDependencies) {
     this.deps = deps
   }
 
-  async execute({ videoId }: GetVideoTranscriptionInput): Promise<Transcription> {
-    const video = await this.deps.getVideoById.execute({ videoId })
+  async execute({ videoId }: GetVideoTranscriptionDTO): Promise<ReturnTranscriptionDTO> {
+    const video = await this.deps.getVideoById.execute(new GetVideoByIdDTO({ videoId }))
 
     const transcription = await this.deps.transcriptionRepository.findByVideoId(video.id)
     if (!transcription) throw new TranscriptionNotFoundError()
 
-    return transcription
+    return ReturnTranscriptionDTO.fromEntity(transcription)
   }
 }

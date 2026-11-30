@@ -1,4 +1,5 @@
 import type { DeleteVideoChaptersUseCase } from "#/modules/chapters/application/delete-video-chapters.use-case.ts"
+import { DeleteVideoChaptersDTO } from "#/modules/chapters/application/dto/delete-video-chapters.dto.ts"
 import type { deleteVideoChaptersSchema } from "#/modules/chapters/interfaces/http/route-schemas.ts"
 import { notFoundResponse } from "#/shared/errors/error-responses.ts"
 import { EntityNotFoundException } from "#/shared/exceptions/entity-not-found.exception.ts"
@@ -13,7 +14,7 @@ export class DeleteVideoChaptersHandler {
 
   handle: ZodRouteHandler<typeof deleteVideoChaptersSchema> = async (request, reply) => {
     try {
-      await this.useCase.execute({ videoId: request.params.id })
+      await this.useCase.execute(new DeleteVideoChaptersDTO({ videoId: request.params.id }))
 
       return reply.code(204).send(null)
     } catch (error) {

@@ -1,3 +1,4 @@
+import { GetVideoTranscriptionDTO } from "#/modules/transcriptions/application/dto/get-video-transcription.dto.ts"
 import type { GetVideoTranscriptionUseCase } from "#/modules/transcriptions/application/get-video-transcription.use-case.ts"
 import type { getVideoTranscriptionSchema } from "#/modules/transcriptions/interfaces/http/route-schemas.ts"
 import { toVideoTranscription } from "#/modules/transcriptions/mapper.ts"
@@ -14,7 +15,7 @@ export class GetVideoTranscriptionHandler {
 
   handle: ZodRouteHandler<typeof getVideoTranscriptionSchema> = async (request, reply) => {
     try {
-      const transcription = await this.useCase.execute({ videoId: request.params.id })
+      const transcription = await this.useCase.execute(new GetVideoTranscriptionDTO({ videoId: request.params.id }))
 
       return reply.code(200).send(toVideoTranscription(transcription))
     } catch (error) {

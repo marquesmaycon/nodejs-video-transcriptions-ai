@@ -1,24 +1,25 @@
+import type { DeleteVideoChaptersDTO } from "#/modules/chapters/application/dto/delete-video-chapters.dto.ts"
 import { ChaptersNotFoundError } from "#/modules/chapters/errors.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
-import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
+import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
+import type { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
+import type { UseCase } from "#/shared/application/use-case.ts"
 
 export type DeleteVideoChaptersDependencies = {
-  getVideoById: Pick<GetVideoByIdUseCase, "execute">
+  getVideoById: UseCase<GetVideoByIdDTO, ReturnVideoDTO>
   chapterRepository: ChapterRepository
 }
 
-export type DeleteVideoChaptersInput = { videoId: string }
-
 /** Remove os capítulos do vídeo ou lança `ChaptersNotFoundError` se não havia. */
-export class DeleteVideoChaptersUseCase {
+export class DeleteVideoChaptersUseCase implements UseCase<DeleteVideoChaptersDTO, void> {
   private readonly deps: DeleteVideoChaptersDependencies
 
   constructor(deps: DeleteVideoChaptersDependencies) {
     this.deps = deps
   }
 
-  async execute({ videoId }: DeleteVideoChaptersInput): Promise<void> {
-    const video = await this.deps.getVideoById.execute({ videoId })
+  async execute({ videoId }: DeleteVideoChaptersDTO): Promise<void> {
+    const video = await this.deps.getVideoById.execute(new GetVideoByIdDTO({ videoId }))
 
     const deleted = await this.deps.chapterRepository.deleteByVideoId(video.id)
     if (!deleted) throw new ChaptersNotFoundError()

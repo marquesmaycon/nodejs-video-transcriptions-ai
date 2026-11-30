@@ -1,3 +1,4 @@
+import { ListVideoChaptersDTO } from "#/modules/chapters/application/dto/list-video-chapters.dto.ts"
 import type { ListVideoChaptersUseCase } from "#/modules/chapters/application/list-video-chapters.use-case.ts"
 import type { listVideoChaptersSchema } from "#/modules/chapters/interfaces/http/route-schemas.ts"
 import { toVideoChapter } from "#/modules/chapters/mapper.ts"
@@ -14,7 +15,7 @@ export class ListVideoChaptersHandler {
 
   handle: ZodRouteHandler<typeof listVideoChaptersSchema> = async (request, reply) => {
     try {
-      const chapters = await this.useCase.execute({ videoId: request.params.id })
+      const chapters = await this.useCase.execute(new ListVideoChaptersDTO({ videoId: request.params.id }))
 
       return reply.code(200).send(chapters.map(toVideoChapter))
     } catch (error) {

@@ -1,24 +1,26 @@
-import type { Chapter } from "#/modules/chapters/domain/chapter.ts"
+import type { ListVideoChaptersDTO } from "#/modules/chapters/application/dto/list-video-chapters.dto.ts"
+import { ReturnChapterDTO } from "#/modules/chapters/application/dto/return-chapter.dto.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
-import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
+import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
+import type { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
+import type { UseCase } from "#/shared/application/use-case.ts"
 
 export type ListVideoChaptersDependencies = {
-  getVideoById: Pick<GetVideoByIdUseCase, "execute">
+  getVideoById: UseCase<GetVideoByIdDTO, ReturnVideoDTO>
   chapterRepository: ChapterRepository
 }
 
-export type ListVideoChaptersInput = { videoId: string }
-
 /** Lista os capítulos do vídeo (vazio se ainda não foram gerados). */
-export class ListVideoChaptersUseCase {
+export class ListVideoChaptersUseCase implements UseCase<ListVideoChaptersDTO, ReturnChapterDTO[]> {
   private readonly deps: ListVideoChaptersDependencies
 
   constructor(deps: ListVideoChaptersDependencies) {
     this.deps = deps
   }
 
-  async execute({ videoId }: ListVideoChaptersInput): Promise<Chapter[]> {
-    const video = await this.deps.getVideoById.execute({ videoId })
-    return this.deps.chapterRepository.listByVideoId(video.id)
+  async execute({ videoId }: ListVideoChaptersDTO): Promise<ReturnChapterDTO[]> {
+    const video = await this.deps.getVideoById.execute(new GetVideoByIdDTO({ videoId }))
+    const chapters = await this.deps.chapterRepository.listByVideoId(video.id)
+    return chapters.map(ReturnChapterDTO.fromEntity)
   }
 }

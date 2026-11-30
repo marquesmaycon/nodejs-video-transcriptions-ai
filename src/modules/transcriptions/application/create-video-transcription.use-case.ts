@@ -1,28 +1,30 @@
+import type { CreateVideoTranscriptionDTO } from "#/modules/transcriptions/application/dto/create-video-transcription.dto.ts"
+import { ReturnTranscriptionDTO } from "#/modules/transcriptions/application/dto/return-transcription.dto.ts"
 import { Transcription } from "#/modules/transcriptions/domain/transcription.ts"
 import { TranscriptionAlreadyExistsError } from "#/modules/transcriptions/errors.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
 import type { videoTranscriptionService } from "#/modules/transcriptions/service.ts"
-import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
+import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
+import type { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
+import type { UseCase } from "#/shared/application/use-case.ts"
 
 export type CreateVideoTranscriptionDependencies = {
-  getVideoById: Pick<GetVideoByIdUseCase, "execute">
+  getVideoById: UseCase<GetVideoByIdDTO, ReturnVideoDTO>
   transcriptionRepository: TranscriptionRepository
   videoTranscriptionService: Pick<typeof videoTranscriptionService, "generate">
 }
 
-export type CreateVideoTranscriptionInput = { videoId: string }
-
 /** Gera a transcrição do vídeo com IA e a salva. Lança `TranscriptionAlreadyExistsError` se já existir. */
-export class CreateVideoTranscriptionUseCase {
+export class CreateVideoTranscriptionUseCase implements UseCase<CreateVideoTranscriptionDTO, ReturnTranscriptionDTO> {
   private readonly deps: CreateVideoTranscriptionDependencies
 
   constructor(deps: CreateVideoTranscriptionDependencies) {
     this.deps = deps
   }
 
-  async execute({ videoId }: CreateVideoTranscriptionInput): Promise<Transcription> {
+  async execute({ videoId }: CreateVideoTranscriptionDTO): Promise<ReturnTranscriptionDTO> {
     const { getVideoById, transcriptionRepository, videoTranscriptionService } = this.deps
-    const video = await getVideoById.execute({ videoId })
+    const video = await getVideoById.execute(new GetVideoByIdDTO({ videoId }))
 
     // Verifica antes de chamar a IA para não gastar uma geração à toa.
     // Requisições concorrentes ainda são barradas pela constraint UNIQUE (o erro de banco sobe para a interface).
@@ -31,6 +33,9 @@ export class CreateVideoTranscriptionUseCase {
     }
 
     const generated = await videoTranscriptionService.generate(video.url)
-    return transcriptionRepository.create(Transcription.create({ videoId: video.id, ...generated }))
+    const transcription = await transcriptionRepository.create(
+      Transcription.create({ videoId: video.id, ...generated })
+    )
+    return ReturnTranscriptionDTO.fromEntity(transcription)
   }
 }

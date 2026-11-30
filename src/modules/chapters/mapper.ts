@@ -1,8 +1,8 @@
-import type { Chapter } from "#/modules/chapters/domain/chapter.ts"
+import type { ReturnChapterDTO } from "#/modules/chapters/application/dto/return-chapter.dto.ts"
 import { formatTimestamp } from "#/modules/chapters/format-timestamp.ts"
 
-/** Converte a entidade no formato de resposta da API. */
-export function toVideoChapter(chapter: Chapter) {
+/** Converte o DTO de saída da aplicação no formato de resposta da API. */
+export function toVideoChapter(chapter: ReturnChapterDTO) {
   return {
     id: chapter.id,
     video_id: chapter.videoId,

@@ -1,36 +1,38 @@
-import type { Chapter } from "#/modules/chapters/domain/chapter.ts"
+import type { CreateVideoChaptersDTO } from "#/modules/chapters/application/dto/create-video-chapters.dto.ts"
+import { ReturnChapterDTO } from "#/modules/chapters/application/dto/return-chapter.dto.ts"
 import { ChaptersAlreadyExistError } from "#/modules/chapters/errors.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
 import type { videoChapterService } from "#/modules/chapters/service.ts"
 import type { TranscriptionRepository } from "#/modules/transcriptions/infrastructure/storage/repository.ts"
-import type { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
+import { GetVideoByIdDTO } from "#/modules/videos/application/dto/get-video-by-id.dto.ts"
+import type { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
+import type { UseCase } from "#/shared/application/use-case.ts"
 
 export type CreateVideoChaptersDependencies = {
-  getVideoById: Pick<GetVideoByIdUseCase, "execute">
+  getVideoById: UseCase<GetVideoByIdDTO, ReturnVideoDTO>
   transcriptionRepository: TranscriptionRepository
   chapterRepository: ChapterRepository
   videoChapterService: Pick<typeof videoChapterService, "generateForVideo">
 }
 
-export type CreateVideoChaptersInput = { videoId: string }
-
 /** Gera os capítulos do vídeo com IA e os salva. Lança `ChaptersAlreadyExistError` se já existirem. */
-export class CreateVideoChaptersUseCase {
+export class CreateVideoChaptersUseCase implements UseCase<CreateVideoChaptersDTO, ReturnChapterDTO[]> {
   private readonly deps: CreateVideoChaptersDependencies
 
   constructor(deps: CreateVideoChaptersDependencies) {
     this.deps = deps
   }
 
-  async execute({ videoId }: CreateVideoChaptersInput): Promise<Chapter[]> {
+  async execute({ videoId }: CreateVideoChaptersDTO): Promise<ReturnChapterDTO[]> {
     const { getVideoById, transcriptionRepository, chapterRepository, videoChapterService } = this.deps
-    const video = await getVideoById.execute({ videoId })
+    const video = await getVideoById.execute(new GetVideoByIdDTO({ videoId }))
 
     // Verifica antes de chamar a IA para não gastar uma geração à toa.
     // Requisições concorrentes ainda são barradas pela constraint UNIQUE (o erro de banco sobe para a interface).
     const existing = await chapterRepository.listByVideoId(video.id)
     if (existing.length > 0) throw new ChaptersAlreadyExistError()
 
-    return videoChapterService.generateForVideo(video, { transcriptionRepository, chapterRepository })
+    const chapters = await videoChapterService.generateForVideo(video, { transcriptionRepository, chapterRepository })
+    return chapters.map(ReturnChapterDTO.fromEntity)
   }
 }

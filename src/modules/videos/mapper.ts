@@ -1,7 +1,7 @@
-import type { Video } from "#/modules/videos/domain/video.ts"
+import type { ReturnVideoDTO } from "#/modules/videos/application/dto/return-video.dto.ts"
 
-/** Converte a entidade no formato de resposta da API. */
-export function toVideo(video: Video) {
+/** Converte o DTO de saída da aplicação no formato de resposta da API. */
+export function toVideo(video: ReturnVideoDTO) {
   return {
     id: video.id,
     video_url: video.url,

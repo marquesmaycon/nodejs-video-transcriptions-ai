@@ -1,4 +1,5 @@
 import type { CreateVideoChaptersUseCase } from "#/modules/chapters/application/create-video-chapters.use-case.ts"
+import { CreateVideoChaptersDTO } from "#/modules/chapters/application/dto/create-video-chapters.dto.ts"
 import type { createVideoChaptersSchema } from "#/modules/chapters/interfaces/http/route-schemas.ts"
 import { toVideoChapter } from "#/modules/chapters/mapper.ts"
 import { conflictResponse, notFoundResponse } from "#/shared/errors/error-responses.ts"
@@ -15,7 +16,7 @@ export class CreateVideoChaptersHandler {
 
   handle: ZodRouteHandler<typeof createVideoChaptersSchema> = async (request, reply) => {
     try {
-      const chapters = await this.useCase.execute({ videoId: request.params.id })
+      const chapters = await this.useCase.execute(new CreateVideoChaptersDTO({ videoId: request.params.id }))
 
       return reply.code(201).send(chapters.map(toVideoChapter))
     } catch (error) {
