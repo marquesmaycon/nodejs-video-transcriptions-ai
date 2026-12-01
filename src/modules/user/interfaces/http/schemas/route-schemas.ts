@@ -1,6 +1,11 @@
 import type { FastifySchema } from "fastify"
 
-import { signUpBodySchema, signUpResponseSchema } from "#/modules/user/interfaces/http/schemas/schemas.ts"
+import {
+  signInBodySchema,
+  signUpBodySchema,
+  signUpResponseSchema,
+  userSchema
+} from "#/modules/user/interfaces/http/schemas/schemas.ts"
 import { badRequestResponseSchema, errorResponseSchema } from "#/shared/http/error.schema.ts"
 
 export const signUpSchema = {
@@ -13,6 +18,20 @@ export const signUpSchema = {
     201: signUpResponseSchema.describe("Conta cadastrada."),
     400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
     409: errorResponseSchema.describe("E-mail já cadastrado."),
+    500: errorResponseSchema.describe("Erro interno do servidor.")
+  }
+} satisfies FastifySchema
+
+export const signInSchema = {
+  tags: ["Auth"],
+  operationId: "signIn",
+  summary: "Autentica uma conta",
+  description: "Verifica o e-mail e a senha informados contra a conta cadastrada e retorna o usuário.",
+  body: signInBodySchema,
+  response: {
+    200: userSchema.describe("Credenciais válidas; retorna o usuário autenticado."),
+    400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
+    403: errorResponseSchema.describe("E-mail ou senha inválidos."),
     500: errorResponseSchema.describe("Erro interno do servidor.")
   }
 } satisfies FastifySchema

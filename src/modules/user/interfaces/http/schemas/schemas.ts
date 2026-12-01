@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { timestampsShape } from "#/shared/http/common.schema.ts"
+
 export const signUpBodySchema = z
   .object({
     firstName: z.string().describe("Primeiro nome.").meta({ example: "Maria" }),
@@ -20,4 +22,25 @@ export const signUpResponseSchema = z
   })
   .meta({ id: "SignUpResponse" })
 
+export const signInBodySchema = z
+  .object({
+    email: z.string().describe("E-mail da conta.").meta({ example: "maria.silva@example.com" }),
+    password: z.string().describe("Senha da conta.").meta({ example: "s3nh4-f0rt3" })
+  })
+  .meta({ id: "SignInBody" })
+
+/** Usuário exposto pela API (nunca inclui o hash da senha). */
+export const userSchema = z
+  .object({
+    id: z.string().describe("Identificador único do usuário.").meta({ example: "Us3r_qW3eR7tY-uI1xAbC" }),
+    first_name: z.string().describe("Primeiro nome.").meta({ example: "Maria" }),
+    last_name: z.string().describe("Sobrenome.").meta({ example: "Silva" }),
+    email: z.string().describe("E-mail da conta.").meta({ example: "maria.silva@example.com" }),
+    active: z.boolean().describe("Se a conta está ativa.").meta({ example: true }),
+    ...timestampsShape
+  })
+  .meta({ id: "User" })
+
 export type SignUpBody = z.infer<typeof signUpBodySchema>
+export type SignInBody = z.infer<typeof signInBodySchema>
+export type UserResponse = z.infer<typeof userSchema>

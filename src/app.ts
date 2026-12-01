@@ -21,9 +21,11 @@ import { CreateVideoTranscriptionHandler } from "#/modules/transcriptions/interf
 import { DeleteVideoTranscriptionHandler } from "#/modules/transcriptions/interfaces/http/handlers/delete-video-transcription.handler.ts"
 import { GetVideoTranscriptionHandler } from "#/modules/transcriptions/interfaces/http/handlers/get-video-transcription.handler.ts"
 import { videoTranscriptionRoutes } from "#/modules/transcriptions/interfaces/http/routes.ts"
+import { SignInUseCase } from "#/modules/user/application/sign-in.use-case.ts"
 import { SignUpUseCase } from "#/modules/user/application/sign-up.use-case.ts"
 import { DrizzleUserRepository } from "#/modules/user/infrastructure/storage/repository.drizzle.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
+import { SignInHandler } from "#/modules/user/interfaces/http/handlers/sign-in.handler.ts"
 import { SignUpHandler } from "#/modules/user/interfaces/http/handlers/sign-up.handler.ts"
 import { authRoutes } from "#/modules/user/interfaces/http/routes.ts"
 import { CreateVideoUseCase } from "#/modules/videos/application/create-video.use-case.ts"
@@ -72,7 +74,8 @@ function createHandlers({
 
   return {
     auth: {
-      signUp: new SignUpHandler(new SignUpUseCase(userRepository))
+      signUp: new SignUpHandler(new SignUpUseCase(userRepository)),
+      signIn: new SignInHandler(new SignInUseCase(userRepository))
     },
     videos: {
       listVideos: new ListVideosHandler(new ListVideosUseCase(videoRepository)),

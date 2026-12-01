@@ -19,6 +19,11 @@ export const responseSerializationErrorResponse: ErrorResponse = {
   statusCode: 500
 }
 
+/** Acesso negado à operação, com a mensagem da exceção. */
+export function forbiddenResponse(message: string) {
+  return { error: "FORBIDDEN", message, statusCode: 403 } satisfies ErrorResponse
+}
+
 /** Entidade não encontrada (`EntityNotFoundException`), com a mensagem da exceção. */
 export function notFoundResponse(message: string) {
   return { error: "NOT_FOUND", message, statusCode: 404 } satisfies ErrorResponse

@@ -1,7 +1,15 @@
+import { ApplicationException } from "#/shared/exceptions/application.exception.ts"
 import { EntityAlreadyExistsException } from "#/shared/exceptions/entity-already-exists.exception.ts"
 
 export class EmailAlreadyInUseError extends EntityAlreadyExistsException {
   constructor() {
     super("Este e-mail já está cadastrado.")
+  }
+}
+
+/** E-mail inexistente ou senha que não confere com o hash armazenado. */
+export class InvalidCredentialsError extends ApplicationException {
+  constructor() {
+    super("E-mail ou senha inválidos.")
   }
 }
