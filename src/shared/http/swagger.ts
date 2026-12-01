@@ -54,7 +54,10 @@ export async function registerSwagger(app: FastifyInstance) {
         description: "API para cadastrar e consultar vídeos e suas transcrições.",
         version: "1.0.0"
       },
-      tags: [{ name: "Videos", description: "Cadastro, listagem e detalhe de vídeos." }]
+      tags: [
+        { name: "Auth", description: "Cadastro e autenticação de contas." },
+        { name: "Videos", description: "Cadastro, listagem e detalhe de vídeos." }
+      ]
     },
     // Converte os schemas Zod das rotas em JSON Schema
     transform: jsonSchemaTransform,

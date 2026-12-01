@@ -1,0 +1,25 @@
+import type { User } from "#/modules/user/domain/user.ts"
+import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
+import { users } from "#/modules/user/infrastructure/storage/tables.ts"
+import type { Database } from "#/shared/database/client.ts"
+
+export class DrizzleUserRepository implements UserRepository {
+  private readonly db: Database
+
+  constructor(db: Database) {
+    this.db = db
+  }
+
+  async create(user: User): Promise<void> {
+    await this.db.insert(users).values({
+      id: user.id,
+      first_name: user.firstName,
+      last_name: user.lastName,
+      email: user.email,
+      password: user.password,
+      active: user.active,
+      created_at: user.createdAt,
+      updated_at: user.updatedAt
+    })
+  }
+}

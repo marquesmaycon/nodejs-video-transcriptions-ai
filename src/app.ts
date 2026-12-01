@@ -21,6 +21,11 @@ import { CreateVideoTranscriptionHandler } from "#/modules/transcriptions/interf
 import { DeleteVideoTranscriptionHandler } from "#/modules/transcriptions/interfaces/http/handlers/delete-video-transcription.handler.ts"
 import { GetVideoTranscriptionHandler } from "#/modules/transcriptions/interfaces/http/handlers/get-video-transcription.handler.ts"
 import { videoTranscriptionRoutes } from "#/modules/transcriptions/interfaces/http/routes.ts"
+import { SignUpUseCase } from "#/modules/user/application/sign-up.use-case.ts"
+import { DrizzleUserRepository } from "#/modules/user/infrastructure/storage/repository.drizzle.ts"
+import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
+import { SignUpHandler } from "#/modules/user/interfaces/http/handlers/sign-up.handler.ts"
+import { authRoutes } from "#/modules/user/interfaces/http/routes.ts"
 import { CreateVideoUseCase } from "#/modules/videos/application/create-video.use-case.ts"
 import { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
 import { ListVideosUseCase } from "#/modules/videos/application/list-videos.use-case.ts"
@@ -40,6 +45,7 @@ export type AppRepositories = {
   videoRepository: VideoRepository
   transcriptionRepository: TranscriptionRepository
   chapterRepository: ChapterRepository
+  userRepository: UserRepository
 }
 
 /** Composition root: único ponto que conhece as implementações concretas dos repositórios. */
@@ -47,7 +53,8 @@ function createDefaultRepositories(): AppRepositories {
   return {
     videoRepository: new DrizzleVideoRepository(db),
     transcriptionRepository: new DrizzleTranscriptionRepository(db),
-    chapterRepository: new DrizzleChapterRepository(db)
+    chapterRepository: new DrizzleChapterRepository(db),
+    userRepository: new DrizzleUserRepository(db)
   }
 }
 
@@ -55,10 +62,18 @@ function createDefaultRepositories(): AppRepositories {
  * Instancia os request handlers HTTP (um por rota), cada um com o seu use case (relação 1:1).
  * Os use cases recebem repositórios, geradores de IA (via ports) e, quando precisam, outros use cases.
  */
-function createHandlers({ videoRepository, transcriptionRepository, chapterRepository }: AppRepositories) {
+function createHandlers({
+  videoRepository,
+  transcriptionRepository,
+  chapterRepository,
+  userRepository
+}: AppRepositories) {
   const getVideoById = new GetVideoByIdUseCase(videoRepository)
 
   return {
+    auth: {
+      signUp: new SignUpHandler(new SignUpUseCase(userRepository))
+    },
     videos: {
       listVideos: new ListVideosHandler(new ListVideosUseCase(videoRepository)),
       getVideoById: new GetVideoByIdHandler(getVideoById),
@@ -113,13 +128,18 @@ export async function buildApp(options: FastifyServerOptions = {}, repositories:
 
   await registerSwagger(app)
 
-  // Escopo encapsulado: a autenticação vale só para as rotas da API, não para a documentação
   await app.register(
     async (api) => {
-      api.addHook("onRequest", authenticate)
-      await api.register(videoRoutes, { prefix: "/v2", handlers: handlers.videos })
-      await api.register(videoTranscriptionRoutes, { prefix: "/v2", handlers: handlers.transcriptions })
-      await api.register(videoChapterRoutes, { prefix: "/v2", handlers: handlers.chapters })
+      // Rotas públicas: registradas fora do escopo que aplica o `authenticate`
+      await api.register(authRoutes, { prefix: "/v2", handlers: handlers.auth })
+
+      // Escopo encapsulado: a autenticação vale só para estas rotas, não para as públicas nem para a documentação
+      await api.register(async (privateApi) => {
+        privateApi.addHook("onRequest", authenticate)
+        await privateApi.register(videoRoutes, { prefix: "/v2", handlers: handlers.videos })
+        await privateApi.register(videoTranscriptionRoutes, { prefix: "/v2", handlers: handlers.transcriptions })
+        await privateApi.register(videoChapterRoutes, { prefix: "/v2", handlers: handlers.chapters })
+      })
     },
     { prefix: "/api" }
   )
