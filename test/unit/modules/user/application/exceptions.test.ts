@@ -1,0 +1,22 @@
+import assert from "node:assert/strict"
+import { describe, it } from "node:test"
+
+import { EmailAlreadyInUseError, InvalidCredentialsError } from "#/modules/user/application/exceptions.ts"
+import { ApplicationException } from "#/shared/exceptions/application.exception.ts"
+import { EntityAlreadyExistsException } from "#/shared/exceptions/entity-already-exists.exception.ts"
+
+describe("erros de usuário", () => {
+  it("EmailAlreadyInUseError é uma EntityAlreadyExistsException com a mensagem padrão", () => {
+    const error = new EmailAlreadyInUseError()
+    assert.ok(error instanceof EntityAlreadyExistsException)
+    assert.equal(error.name, "EmailAlreadyInUseError")
+    assert.equal(error.message, "Este e-mail já está cadastrado.")
+  })
+
+  it("InvalidCredentialsError é uma ApplicationException com a mensagem padrão", () => {
+    const error = new InvalidCredentialsError()
+    assert.ok(error instanceof ApplicationException)
+    assert.equal(error.name, "InvalidCredentialsError")
+    assert.equal(error.message, "E-mail ou senha inválidos.")
+  })
+})

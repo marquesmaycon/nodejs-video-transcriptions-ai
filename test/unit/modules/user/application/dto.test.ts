@@ -1,0 +1,53 @@
+import assert from "node:assert/strict"
+import { describe, it } from "node:test"
+
+import { ReturnUserDTO } from "#/modules/user/application/dto/return-user.dto.ts"
+import { SignInDTO } from "#/modules/user/application/dto/sign-in.dto.ts"
+import { SignUpDTO } from "#/modules/user/application/dto/sign-up.dto.ts"
+import { User } from "#/modules/user/domain/user.ts"
+
+describe("user DTOs", () => {
+  it("SignUpDTO guarda os dados do cadastro", () => {
+    const input = { firstName: "Maria", lastName: "Silva", email: "maria@example.com", password: "abc" }
+    assert.deepEqual({ ...new SignUpDTO(input) }, input)
+  })
+
+  it("SignInDTO guarda e-mail e senha", () => {
+    const input = { email: "maria@example.com", password: "abc" }
+    assert.deepEqual({ ...new SignInDTO(input) }, input)
+  })
+
+  describe("ReturnUserDTO.fromEntity", () => {
+    it("converte a entidade num DTO sem o hash da senha", () => {
+      const createdAt = new Date("2026-01-01T00:00:00.000Z")
+      const updatedAt = new Date("2026-01-02T00:00:00.000Z")
+      const user = new User({
+        id: "usr_1",
+        firstName: "Maria",
+        lastName: "Silva",
+        email: "maria@example.com",
+        password: "$2b$10$hash",
+        active: true,
+        createdAt,
+        updatedAt
+      })
+
+      const dto = ReturnUserDTO.fromEntity(user)
+
+      assert.ok(dto instanceof ReturnUserDTO)
+      assert.ok(!(dto instanceof User))
+      assert.deepEqual(
+        { ...dto },
+        {
+          id: "usr_1",
+          firstName: "Maria",
+          lastName: "Silva",
+          email: "maria@example.com",
+          active: true,
+          createdAt,
+          updatedAt
+        }
+      )
+    })
+  })
+})
