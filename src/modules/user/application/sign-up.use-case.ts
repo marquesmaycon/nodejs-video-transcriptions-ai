@@ -1,7 +1,11 @@
+import bcrypt from "bcrypt"
+
 import type { SignUpDTO } from "#/modules/user/application/dto/sign-up.dto.ts"
 import { User } from "#/modules/user/domain/user.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
 import type { UseCase } from "#/shared/application/use-case.ts"
+
+const SALT_ROUNDS = 10
 
 /** Cadastra uma nova conta na plataforma. */
 export class SignUpUseCase implements UseCase<SignUpDTO, void> {
@@ -12,6 +16,7 @@ export class SignUpUseCase implements UseCase<SignUpDTO, void> {
   }
 
   async execute({ firstName, lastName, email, password }: SignUpDTO): Promise<void> {
-    await this.userRepository.create(User.create({ firstName, lastName, email, password }))
+    const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS)
+    await this.userRepository.create(User.create({ firstName, lastName, email, password: hashedPassword }))
   }
 }
