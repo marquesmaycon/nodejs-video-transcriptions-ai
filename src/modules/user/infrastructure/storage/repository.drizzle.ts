@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm"
 
-import type { User } from "#/modules/user/domain/user.ts"
+import { User } from "#/modules/user/domain/user.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
 import { users } from "#/modules/user/infrastructure/storage/tables.ts"
 import type { Database } from "#/shared/database/client.ts"
@@ -15,6 +15,22 @@ export class DrizzleUserRepository implements UserRepository {
   async existsByEmail(email: string): Promise<boolean> {
     const [row] = await this.db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1)
     return row !== undefined
+  }
+
+  async findByEmail(email: string): Promise<User | null> {
+    const [row] = await this.db.select().from(users).where(eq(users.email, email)).limit(1)
+    if (!row) return null
+
+    return new User({
+      id: row.id,
+      firstName: row.first_name,
+      lastName: row.last_name,
+      email: row.email,
+      password: row.password,
+      active: row.active,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    })
   }
 
   async create(user: User): Promise<void> {
