@@ -1,6 +1,8 @@
 import { SignUpDTO } from "#/modules/user/application/dto/sign-up.dto.ts"
 import type { SignUpUseCase } from "#/modules/user/application/sign-up.use-case.ts"
 import type { signUpSchema } from "#/modules/user/interfaces/http/schemas/route-schemas.ts"
+import { conflictResponse } from "#/shared/errors/error-responses.ts"
+import { EntityAlreadyExistsException } from "#/shared/exceptions/entity-already-exists.exception.ts"
 import type { ZodRouteHandler } from "#/shared/http/handler.ts"
 
 export class SignUpHandler {
@@ -13,7 +15,14 @@ export class SignUpHandler {
   handle: ZodRouteHandler<typeof signUpSchema> = async (request, reply) => {
     const { firstName, lastName, email, password } = request.body
 
-    await this.useCase.execute(new SignUpDTO({ firstName, lastName, email, password }))
+    try {
+      await this.useCase.execute(new SignUpDTO({ firstName, lastName, email, password }))
+    } catch (error) {
+      if (error instanceof EntityAlreadyExistsException) {
+        return reply.code(409).send(conflictResponse(error.message))
+      }
+      throw error
+    }
 
     return reply.code(201).send({ message: "Usuário cadastrado com sucesso." })
   }

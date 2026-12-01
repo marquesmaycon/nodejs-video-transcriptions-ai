@@ -1,3 +1,5 @@
+import { eq } from "drizzle-orm"
+
 import type { User } from "#/modules/user/domain/user.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
 import { users } from "#/modules/user/infrastructure/storage/tables.ts"
@@ -8,6 +10,11 @@ export class DrizzleUserRepository implements UserRepository {
 
   constructor(db: Database) {
     this.db = db
+  }
+
+  async existsByEmail(email: string): Promise<boolean> {
+    const [row] = await this.db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1)
+    return row !== undefined
   }
 
   async create(user: User): Promise<void> {
