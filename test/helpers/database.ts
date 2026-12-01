@@ -1,3 +1,4 @@
+import bcrypt from "bcrypt"
 import { sql } from "drizzle-orm"
 
 import { assertTestDatabase } from "./assert-test-database.ts"
@@ -7,6 +8,7 @@ import {
   type NewTranscriptionRow,
   videoTranscriptions
 } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
+import { type NewUserRow, users } from "#/modules/user/infrastructure/storage/tables.ts"
 import { type NewVideoRow, videos } from "#/modules/videos/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
 
@@ -19,7 +21,8 @@ export const sampleSegments: TranscriptionSegment[] = [
 
 export async function resetDatabase() {
   assertTestDatabase(process.env.DATABASE_URL)
-  await db.execute(sql`TRUNCATE TABLE ${videos} CASCADE`)
+  // `users` não tem FK com `videos`, então o CASCADE não a alcança: precisa ser listada
+  await db.execute(sql`TRUNCATE TABLE ${videos}, ${users} CASCADE`)
 }
 
 export async function insertVideo(values: Partial<NewVideoRow> = {}) {
@@ -53,6 +56,25 @@ export async function insertChapter(values: Pick<NewChapterRow, "video_id"> & Pa
     .returning()
 
   return chapter
+}
+
+/** Insere um usuário gravando o hash bcrypt de `password` (padrão: `s3nh4-f0rt3`). */
+export async function insertUser({
+  password = "s3nh4-f0rt3",
+  ...values
+}: Partial<Omit<NewUserRow, "password">> & { password?: string } = {}) {
+  const [user] = await db
+    .insert(users)
+    .values({
+      first_name: "Maria",
+      last_name: "Silva",
+      email: "maria.silva@example.com",
+      password: await bcrypt.hash(password, 4),
+      ...values
+    })
+    .returning()
+
+  return user
 }
 
 export async function closeDatabase() {
