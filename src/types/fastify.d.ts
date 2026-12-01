@@ -1,4 +1,4 @@
-import type { User } from "#/shared/auth/user.table.ts"
+import type { User } from "#/modules/user/infrastructure/storage/tables.ts"
 
 declare module "fastify" {
   interface FastifyRequest {
