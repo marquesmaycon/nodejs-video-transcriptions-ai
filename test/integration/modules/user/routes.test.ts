@@ -3,9 +3,11 @@ import { after, before, beforeEach, describe, it } from "node:test"
 
 import bcrypt from "bcrypt"
 import { eq } from "drizzle-orm"
+import jwt, { type JwtPayload } from "jsonwebtoken"
 
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
 import { closeDatabase, insertUser, resetDatabase } from "../../../helpers/database.ts"
+import { env } from "#/env.ts"
 import { users } from "#/modules/user/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
 
@@ -85,7 +87,7 @@ describe("rotas de autenticação (integração)", () => {
   })
 
   describe("POST /api/v2/auth/sign-in", () => {
-    it("retorna 200 com o usuário autenticado, sem a senha", async () => {
+    it("retorna 200 com um JWT assinado contendo o id do usuário", async () => {
       const user = await insertUser({ email: "maria.silva@example.com", password: "s3nh4-f0rt3" })
 
       const response = await app.inject({
@@ -95,15 +97,12 @@ describe("rotas de autenticação (integração)", () => {
       })
 
       assert.equal(response.statusCode, 200)
-      assert.deepEqual(response.json(), {
-        id: user?.id,
-        first_name: "Maria",
-        last_name: "Silva",
-        email: "maria.silva@example.com",
-        active: true,
-        created_at: user?.created_at.toISOString(),
-        updated_at: user?.updated_at.toISOString()
-      })
+      const body = response.json()
+      assert.deepEqual(Object.keys(body), ["access_token"])
+
+      const payload = jwt.verify(body.access_token, env.JWT_SECRET) as JwtPayload
+      assert.equal(payload.sub, user?.id)
+      assert.ok(payload.exp && payload.iat && payload.exp > payload.iat)
     })
 
     it("autentica uma conta criada pelo sign-up", async () => {
@@ -115,8 +114,9 @@ describe("rotas de autenticação (integração)", () => {
         payload: { email: signUpPayload.email, password: signUpPayload.password }
       })
 
+      const [row] = await db.select().from(users).where(eq(users.email, signUpPayload.email))
       assert.equal(response.statusCode, 200)
-      assert.equal(response.json().email, signUpPayload.email)
+      assert.equal(jwt.decode(response.json().access_token)?.sub, row?.id)
     })
 
     for (const [description, payload] of [

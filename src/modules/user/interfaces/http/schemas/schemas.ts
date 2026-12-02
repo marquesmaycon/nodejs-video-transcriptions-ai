@@ -29,6 +29,15 @@ export const signInBodySchema = z
   })
   .meta({ id: "SignInBody" })
 
+export const signInResponseSchema = z
+  .object({
+    access_token: z
+      .string()
+      .describe("JWT de acesso do usuário autenticado (id do usuário no claim `sub`).")
+      .meta({ example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJVczNyX3FXM2VSN3RZLXVJMXhBYkMifQ.signature" })
+  })
+  .meta({ id: "SignInResponse" })
+
 /** Usuário exposto pela API (nunca inclui o hash da senha). */
 export const userSchema = z
   .object({
@@ -43,4 +52,5 @@ export const userSchema = z
 
 export type SignUpBody = z.infer<typeof signUpBodySchema>
 export type SignInBody = z.infer<typeof signInBodySchema>
+export type SignInResponse = z.infer<typeof signInResponseSchema>
 export type UserResponse = z.infer<typeof userSchema>

@@ -23,6 +23,7 @@ import { GetVideoTranscriptionHandler } from "#/modules/transcriptions/interface
 import { videoTranscriptionRoutes } from "#/modules/transcriptions/interfaces/http/routes.ts"
 import { SignInUseCase } from "#/modules/user/application/sign-in.use-case.ts"
 import { SignUpUseCase } from "#/modules/user/application/sign-up.use-case.ts"
+import { generateJwt } from "#/modules/user/infrastructure/auth/token-generator.jwt.ts"
 import { DrizzleUserRepository } from "#/modules/user/infrastructure/storage/repository.drizzle.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
 import { SignInHandler } from "#/modules/user/interfaces/http/handlers/sign-in.handler.ts"
@@ -75,7 +76,7 @@ function createHandlers({
   return {
     auth: {
       signUp: new SignUpHandler(new SignUpUseCase(userRepository)),
-      signIn: new SignInHandler(new SignInUseCase(userRepository))
+      signIn: new SignInHandler(new SignInUseCase({ userRepository, generateToken: generateJwt }))
     },
     videos: {
       listVideos: new ListVideosHandler(new ListVideosUseCase(videoRepository)),

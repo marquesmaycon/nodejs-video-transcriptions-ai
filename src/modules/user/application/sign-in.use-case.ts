@@ -1,27 +1,34 @@
 import bcrypt from "bcrypt"
 
-import { ReturnUserDTO } from "#/modules/user/application/dto/return-user.dto.ts"
+import { ReturnTokenDTO } from "#/modules/user/application/dto/return-token.dto.ts"
 import type { SignInDTO } from "#/modules/user/application/dto/sign-in.dto.ts"
 import { InvalidCredentialsError } from "#/modules/user/application/exceptions.ts"
+import type { TokenGenerator } from "#/modules/user/application/ports/token-generator.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
 import type { UseCase } from "#/shared/application/use-case.ts"
 
-/** Verifica se o e-mail existe e se a senha confere com o hash armazenado; devolve o usuário autenticado. */
-export class SignInUseCase implements UseCase<SignInDTO, ReturnUserDTO> {
-  private readonly userRepository: UserRepository
+export type SignInDependencies = {
+  userRepository: UserRepository
+  generateToken: TokenGenerator
+}
 
-  constructor(userRepository: UserRepository) {
-    this.userRepository = userRepository
+/** Verifica se o e-mail existe e se a senha confere com o hash armazenado; devolve o token de acesso. */
+export class SignInUseCase implements UseCase<SignInDTO, ReturnTokenDTO> {
+  private readonly deps: SignInDependencies
+
+  constructor(deps: SignInDependencies) {
+    this.deps = deps
   }
 
-  async execute({ email, password }: SignInDTO): Promise<ReturnUserDTO> {
-    const user = await this.userRepository.findByEmail(email)
+  async execute({ email, password }: SignInDTO): Promise<ReturnTokenDTO> {
+    const { userRepository, generateToken } = this.deps
+    const user = await userRepository.findByEmail(email)
 
     // Mesma exceção para e-mail inexistente e senha errada: não revela quais e-mails estão cadastrados
     if (!user || !(await bcrypt.compare(password, user.password))) {
       throw new InvalidCredentialsError()
     }
 
-    return ReturnUserDTO.fromEntity(user)
+    return new ReturnTokenDTO({ accessToken: generateToken({ userId: user.id }) })
   }
 }

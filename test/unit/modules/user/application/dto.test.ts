@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
+import { ReturnTokenDTO } from "#/modules/user/application/dto/return-token.dto.ts"
 import { ReturnUserDTO } from "#/modules/user/application/dto/return-user.dto.ts"
 import { SignInDTO } from "#/modules/user/application/dto/sign-in.dto.ts"
 import { SignUpDTO } from "#/modules/user/application/dto/sign-up.dto.ts"
@@ -15,6 +16,11 @@ describe("user DTOs", () => {
   it("SignInDTO guarda e-mail e senha", () => {
     const input = { email: "maria@example.com", password: "abc" }
     assert.deepEqual({ ...new SignInDTO(input) }, input)
+  })
+
+  it("ReturnTokenDTO guarda o token de acesso", () => {
+    const input = { accessToken: "jwt" }
+    assert.deepEqual({ ...new ReturnTokenDTO(input) }, input)
   })
 
   describe("ReturnUserDTO.fromEntity", () => {

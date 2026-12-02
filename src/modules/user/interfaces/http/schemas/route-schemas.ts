@@ -2,9 +2,9 @@ import type { FastifySchema } from "fastify"
 
 import {
   signInBodySchema,
+  signInResponseSchema,
   signUpBodySchema,
-  signUpResponseSchema,
-  userSchema
+  signUpResponseSchema
 } from "#/modules/user/interfaces/http/schemas/schemas.ts"
 import { badRequestResponseSchema, errorResponseSchema } from "#/shared/http/error.schema.ts"
 
@@ -26,10 +26,10 @@ export const signInSchema = {
   tags: ["Auth"],
   operationId: "signIn",
   summary: "Autentica uma conta",
-  description: "Verifica o e-mail e a senha informados contra a conta cadastrada e retorna o usuário.",
+  description: "Verifica o e-mail e a senha informados contra a conta cadastrada e retorna um token de acesso (JWT).",
   body: signInBodySchema,
   response: {
-    200: userSchema.describe("Credenciais válidas; retorna o usuário autenticado."),
+    200: signInResponseSchema.describe("Credenciais válidas; retorna o token de acesso."),
     400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
     403: errorResponseSchema.describe("E-mail ou senha inválidos."),
     500: errorResponseSchema.describe("Erro interno do servidor.")
