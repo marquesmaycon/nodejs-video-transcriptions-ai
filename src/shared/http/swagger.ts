@@ -5,6 +5,11 @@ import { jsonSchemaTransform, jsonSchemaTransformObject } from "fastify-type-pro
 
 export const DOCS_ROUTE_PREFIX = "/api/docs"
 
+const BEARER_SCHEME = "bearerAuth"
+
+/** Requisito de segurança das rotas privadas: token de acesso no header `Authorization: Bearer <token>`. */
+export const BEARER_SECURITY = [{ [BEARER_SCHEME]: [] }]
+
 type TransformObject = typeof jsonSchemaTransformObject
 
 /**
@@ -57,7 +62,17 @@ export async function registerSwagger(app: FastifyInstance) {
       tags: [
         { name: "Auth", description: "Cadastro e autenticação de contas." },
         { name: "Videos", description: "Cadastro, listagem e detalhe de vídeos." }
-      ]
+      ],
+      components: {
+        securitySchemes: {
+          [BEARER_SCHEME]: {
+            type: "http",
+            scheme: "bearer",
+            bearerFormat: "JWT",
+            description: "Token de acesso obtido em `POST /api/v2/auth/sign-in`."
+          }
+        }
+      }
     },
     // Converte os schemas Zod das rotas em JSON Schema
     transform: jsonSchemaTransform,

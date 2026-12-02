@@ -4,12 +4,14 @@ import { after, before, beforeEach, describe, it } from "node:test"
 import { eq } from "drizzle-orm"
 
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
+import { type AuthenticatedInject, authenticatedInject } from "../../../helpers/auth.ts"
 import { closeDatabase, insertVideo, resetDatabase } from "../../../helpers/database.ts"
 import { videos } from "#/modules/videos/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
 
 describe("rotas de vídeos (integração)", () => {
   let app: TestApp
+  let inject: AuthenticatedInject
 
   before(async () => {
     app = await createTestApp()
@@ -17,6 +19,7 @@ describe("rotas de vídeos (integração)", () => {
 
   beforeEach(async () => {
     await resetDatabase()
+    inject = await authenticatedInject(app)
   })
 
   after(async () => {
@@ -26,7 +29,7 @@ describe("rotas de vídeos (integração)", () => {
 
   describe("POST /api/v2/videos", () => {
     it("cadastra o vídeo, persiste no banco e retorna 201", async () => {
-      const response = await app.inject({
+      const response = await inject({
         method: "POST",
         url: "/api/v2/videos",
         payload: { url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }
@@ -46,7 +49,7 @@ describe("rotas de vídeos (integração)", () => {
     })
 
     it("extrai o video_id do caminho para URLs de outras plataformas", async () => {
-      const response = await app.inject({
+      const response = await inject({
         method: "POST",
         url: "/api/v2/videos",
         payload: { url: "https://cdn.example.com/media/aula-01.mp4" }
@@ -62,7 +65,7 @@ describe("rotas de vídeos (integração)", () => {
       ["com protocolo diferente de http(s)", { url: "ftp://example.com/video.mp4" }]
     ] as const) {
       it(`retorna 400 VALIDATION_ERROR ${description} e não persiste nada`, async () => {
-        const response = await app.inject({ method: "POST", url: "/api/v2/videos", payload })
+        const response = await inject({ method: "POST", url: "/api/v2/videos", payload })
 
         assert.equal(response.statusCode, 400)
         const body = response.json()
@@ -78,7 +81,7 @@ describe("rotas de vídeos (integração)", () => {
     }
 
     it("retorna 400 quando o body não é enviado", async () => {
-      const response = await app.inject({ method: "POST", url: "/api/v2/videos" })
+      const response = await inject({ method: "POST", url: "/api/v2/videos" })
 
       assert.equal(response.statusCode, 400)
       assert.equal(response.json().error, "VALIDATION_ERROR")
@@ -90,7 +93,7 @@ describe("rotas de vídeos (integração)", () => {
       ["body vazio com content-type JSON", "", "FST_ERR_CTP_EMPTY_JSON_BODY"]
     ] as const) {
       it(`retorna 400 no formato padrão de erro para ${description}`, async () => {
-        const response = await app.inject({
+        const response = await inject({
           method: "POST",
           url: "/api/v2/videos",
           headers: { "content-type": "application/json" },
@@ -108,7 +111,7 @@ describe("rotas de vídeos (integração)", () => {
 
   describe("GET /api/v2/videos", () => {
     it("retorna lista vazia quando não há vídeos", async () => {
-      const response = await app.inject({ method: "GET", url: "/api/v2/videos" })
+      const response = await inject({ method: "GET", url: "/api/v2/videos" })
 
       assert.equal(response.statusCode, 200)
       assert.deepEqual(response.json(), [])
@@ -119,7 +122,7 @@ describe("rotas de vídeos (integração)", () => {
       const newest = await insertVideo({ video_id: "new", created_at: new Date("2026-03-01T00:00:00Z") })
       const middle = await insertVideo({ video_id: "mid", created_at: new Date("2026-02-01T00:00:00Z") })
 
-      const response = await app.inject({ method: "GET", url: "/api/v2/videos" })
+      const response = await inject({ method: "GET", url: "/api/v2/videos" })
 
       assert.equal(response.statusCode, 200)
       assert.deepEqual(
@@ -131,7 +134,7 @@ describe("rotas de vídeos (integração)", () => {
     it("serializa os vídeos no formato da API", async () => {
       const video = await insertVideo()
 
-      const response = await app.inject({ method: "GET", url: "/api/v2/videos" })
+      const response = await inject({ method: "GET", url: "/api/v2/videos" })
 
       assert.deepEqual(response.json(), [
         {
@@ -149,7 +152,7 @@ describe("rotas de vídeos (integração)", () => {
     it("retorna 200 com o vídeo encontrado", async () => {
       const video = await insertVideo({ video_url: "https://vimeo.com/123456789", video_id: "123456789" })
 
-      const response = await app.inject({ method: "GET", url: `/api/v2/videos/${video.id}` })
+      const response = await inject({ method: "GET", url: `/api/v2/videos/${video.id}` })
 
       assert.equal(response.statusCode, 200)
       assert.deepEqual(response.json(), {
@@ -164,7 +167,7 @@ describe("rotas de vídeos (integração)", () => {
     it("retorna 404 quando o vídeo não existe", async () => {
       await insertVideo()
 
-      const response = await app.inject({ method: "GET", url: "/api/v2/videos/inexistente" })
+      const response = await inject({ method: "GET", url: "/api/v2/videos/inexistente" })
 
       assert.equal(response.statusCode, 404)
       assert.deepEqual(response.json(), {

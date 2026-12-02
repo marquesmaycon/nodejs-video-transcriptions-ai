@@ -21,13 +21,16 @@ import { CreateVideoTranscriptionHandler } from "#/modules/transcriptions/interf
 import { DeleteVideoTranscriptionHandler } from "#/modules/transcriptions/interfaces/http/handlers/delete-video-transcription.handler.ts"
 import { GetVideoTranscriptionHandler } from "#/modules/transcriptions/interfaces/http/handlers/get-video-transcription.handler.ts"
 import { videoTranscriptionRoutes } from "#/modules/transcriptions/interfaces/http/routes.ts"
+import { AuthenticateUseCase } from "#/modules/user/application/authenticate.use-case.ts"
 import { SignInUseCase } from "#/modules/user/application/sign-in.use-case.ts"
 import { SignUpUseCase } from "#/modules/user/application/sign-up.use-case.ts"
 import { generateJwt } from "#/modules/user/infrastructure/auth/token-generator.jwt.ts"
+import { verifyJwt } from "#/modules/user/infrastructure/auth/token-verifier.jwt.ts"
 import { DrizzleUserRepository } from "#/modules/user/infrastructure/storage/repository.drizzle.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
 import { SignInHandler } from "#/modules/user/interfaces/http/handlers/sign-in.handler.ts"
 import { SignUpHandler } from "#/modules/user/interfaces/http/handlers/sign-up.handler.ts"
+import { AuthenticateHook } from "#/modules/user/interfaces/http/hooks/authenticate.hook.ts"
 import { authRoutes } from "#/modules/user/interfaces/http/routes.ts"
 import { CreateVideoUseCase } from "#/modules/videos/application/create-video.use-case.ts"
 import { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
@@ -38,10 +41,9 @@ import { CreateVideoHandler } from "#/modules/videos/interfaces/http/handlers/cr
 import { GetVideoByIdHandler } from "#/modules/videos/interfaces/http/handlers/get-video-by-id.handler.ts"
 import { ListVideosHandler } from "#/modules/videos/interfaces/http/handlers/list-videos.handler.ts"
 import { videoRoutes } from "#/modules/videos/interfaces/http/routes.ts"
-import { authenticate } from "#/shared/auth/authenticate.ts"
 import { db } from "#/shared/database/client.ts"
 import { errorHandler } from "#/shared/errors/error-handler.ts"
-import { registerSwagger } from "#/shared/http/swagger.ts"
+import { BEARER_SECURITY, registerSwagger } from "#/shared/http/swagger.ts"
 
 /** Repositórios consumidos pelas rotas, sempre pelas interfaces. */
 export type AppRepositories = {
@@ -62,7 +64,7 @@ function createDefaultRepositories(): AppRepositories {
 }
 
 /**
- * Instancia os request handlers HTTP (um por rota), cada um com o seu use case (relação 1:1).
+ * Instancia os request handlers HTTP (um por rota) e o hook de autenticação, cada um com o seu use case (relação 1:1).
  * Os use cases recebem repositórios, geradores de IA (via ports) e, quando precisam, outros use cases.
  */
 function createHandlers({
@@ -78,6 +80,7 @@ function createHandlers({
       signUp: new SignUpHandler(new SignUpUseCase(userRepository)),
       signIn: new SignInHandler(new SignInUseCase({ userRepository, generateToken: generateJwt }))
     },
+    authenticate: new AuthenticateHook(new AuthenticateUseCase({ userRepository, verifyToken: verifyJwt })),
     videos: {
       listVideos: new ListVideosHandler(new ListVideosUseCase(videoRepository)),
       getVideoById: new GetVideoByIdHandler(getVideoById),
@@ -134,12 +137,16 @@ export async function buildApp(options: FastifyServerOptions = {}, repositories:
 
   await app.register(
     async (api) => {
-      // Rotas públicas: registradas fora do escopo que aplica o `authenticate`
+      // Rotas públicas: registradas fora do escopo que aplica o `AuthenticateHook`
       await api.register(authRoutes, { prefix: "/v2", handlers: handlers.auth })
 
       // Escopo encapsulado: a autenticação vale só para estas rotas, não para as públicas nem para a documentação
       await api.register(async (privateApi) => {
-        privateApi.addHook("onRequest", authenticate)
+        privateApi.addHook("onRequest", handlers.authenticate.handle)
+        // Marca as rotas privadas como protegidas por Bearer no documento OpenAPI
+        privateApi.addHook("onRoute", (route) => {
+          route.schema = { ...route.schema, security: BEARER_SECURITY }
+        })
         await privateApi.register(videoRoutes, { prefix: "/v2", handlers: handlers.videos })
         await privateApi.register(videoTranscriptionRoutes, { prefix: "/v2", handlers: handlers.transcriptions })
         await privateApi.register(videoChapterRoutes, { prefix: "/v2", handlers: handlers.chapters })

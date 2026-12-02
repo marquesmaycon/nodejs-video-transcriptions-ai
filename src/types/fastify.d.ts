@@ -1,8 +1,8 @@
-import type { User } from "#/modules/user/infrastructure/storage/tables.ts"
+import type { ReturnUserDTO } from "#/modules/user/application/dto/return-user.dto.ts"
 
 declare module "fastify" {
   interface FastifyRequest {
-    /** Usuário autenticado, injetado pelo middleware `authenticate`. */
-    user: User
+    /** Usuário autenticado, injetado pelo hook `AuthenticateHook` nas rotas privadas. */
+    user: ReturnUserDTO
   }
 }

@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm"
 
 import { mockTranscriptionAgent, sentVideoUrl } from "../../../helpers/agents.ts"
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
+import { type AuthenticatedInject, authenticatedInject } from "../../../helpers/auth.ts"
 import { closeDatabase, insertTranscription, insertVideo, resetDatabase } from "../../../helpers/database.ts"
 import { videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
@@ -16,6 +17,7 @@ const agentSegments = (text: string) => [{ start_seconds: 0, text }]
 
 describe("rotas de transcrição de vídeos (integração)", () => {
   let app: TestApp
+  let inject: AuthenticatedInject
 
   before(async () => {
     app = await createTestApp()
@@ -23,6 +25,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
 
   beforeEach(async () => {
     await resetDatabase()
+    inject = await authenticatedInject(app)
   })
 
   afterEach(() => {
@@ -39,7 +42,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
       const video = await insertVideo({ video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" })
       const generate = mockTranscriptionAgent(agentSegments("Olá, mundo."))
 
-      const response = await app.inject({ method: "POST", url: route(video.id) })
+      const response = await inject({ method: "POST", url: route(video.id) })
 
       assert.equal(response.statusCode, 201)
       assert.equal(generate.mock.callCount(), 1)
@@ -67,7 +70,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
       await insertTranscription({ video_id: video.id })
       const generate = mockTranscriptionAgent(agentSegments("nova"))
 
-      const response = await app.inject({ method: "POST", url: route(video.id) })
+      const response = await inject({ method: "POST", url: route(video.id) })
 
       assert.equal(response.statusCode, 409)
       assert.deepEqual(response.json(), {
@@ -85,7 +88,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
         return agentSegments("atrasada")
       })
 
-      const response = await app.inject({ method: "POST", url: route(video.id) })
+      const response = await inject({ method: "POST", url: route(video.id) })
 
       assert.equal(response.statusCode, 409)
       const rows = await db.select().from(videoTranscriptions).where(eq(videoTranscriptions.video_id, video.id))
@@ -98,7 +101,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
     it("retorna 404 sem chamar a IA para um vídeo inexistente", async () => {
       const generate = mockTranscriptionAgent(agentSegments("x"))
 
-      const response = await app.inject({ method: "POST", url: route("inexistente") })
+      const response = await inject({ method: "POST", url: route("inexistente") })
 
       assert.equal(response.statusCode, 404)
       assert.equal(response.json().message, "Vídeo não encontrado.")
@@ -111,7 +114,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
         throw new Error("quota exceeded")
       })
 
-      const response = await app.inject({ method: "POST", url: route(video.id) })
+      const response = await inject({ method: "POST", url: route(video.id) })
 
       assert.equal(response.statusCode, 502)
       assert.deepEqual(response.json(), {
@@ -129,7 +132,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
       const video = await insertVideo()
       const transcription = await insertTranscription({ video_id: video.id, content: "Conteúdo." })
 
-      const response = await app.inject({ method: "GET", url: route(video.id) })
+      const response = await inject({ method: "GET", url: route(video.id) })
 
       assert.equal(response.statusCode, 200)
       assert.deepEqual(response.json(), {
@@ -146,7 +149,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
       const video = await insertVideo()
       await insertTranscription({ video_id: video.id, segments: null })
 
-      const response = await app.inject({ method: "GET", url: route(video.id) })
+      const response = await inject({ method: "GET", url: route(video.id) })
 
       assert.equal(response.statusCode, 200)
       assert.equal(response.json().segments, null)
@@ -155,14 +158,14 @@ describe("rotas de transcrição de vídeos (integração)", () => {
     it("retorna 404 quando o vídeo não possui transcrição", async () => {
       const video = await insertVideo()
 
-      const response = await app.inject({ method: "GET", url: route(video.id) })
+      const response = await inject({ method: "GET", url: route(video.id) })
 
       assert.equal(response.statusCode, 404)
       assert.equal(response.json().message, "Transcrição não encontrada para este vídeo.")
     })
 
     it("retorna 404 para um vídeo inexistente", async () => {
-      const response = await app.inject({ method: "GET", url: route("inexistente") })
+      const response = await inject({ method: "GET", url: route("inexistente") })
 
       assert.equal(response.statusCode, 404)
       assert.equal(response.json().message, "Vídeo não encontrado.")
@@ -174,7 +177,7 @@ describe("rotas de transcrição de vídeos (integração)", () => {
       const video = await insertVideo()
       await insertTranscription({ video_id: video.id })
 
-      const response = await app.inject({ method: "DELETE", url: route(video.id) })
+      const response = await inject({ method: "DELETE", url: route(video.id) })
 
       assert.equal(response.statusCode, 204)
       assert.equal(response.body, "")
@@ -185,14 +188,14 @@ describe("rotas de transcrição de vídeos (integração)", () => {
     it("retorna 404 quando o vídeo não possui transcrição", async () => {
       const video = await insertVideo()
 
-      const response = await app.inject({ method: "DELETE", url: route(video.id) })
+      const response = await inject({ method: "DELETE", url: route(video.id) })
 
       assert.equal(response.statusCode, 404)
       assert.equal(response.json().message, "Transcrição não encontrada para este vídeo.")
     })
 
     it("retorna 404 para um vídeo inexistente", async () => {
-      const response = await app.inject({ method: "DELETE", url: route("inexistente") })
+      const response = await inject({ method: "DELETE", url: route("inexistente") })
 
       assert.equal(response.statusCode, 404)
       assert.equal(response.json().message, "Vídeo não encontrado.")

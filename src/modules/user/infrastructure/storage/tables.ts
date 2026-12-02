@@ -17,5 +17,3 @@ export const users = pgTable("users", {
 
 export type UserRow = typeof users.$inferSelect
 export type NewUserRow = typeof users.$inferInsert
-/** Usuário exposto à aplicação, sem o hash da senha. */
-export type User = Omit<UserRow, "password">

@@ -11,7 +11,7 @@ export type AuthRoutesOptions = {
   }
 }
 
-/** Rotas públicas de autenticação (não passam pelo hook `authenticate`). */
+/** Rotas públicas de autenticação (não passam pelo `AuthenticateHook`). */
 export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (app, { handlers }) => {
   app.post("/auth/sign-up", { schema: signUpSchema }, handlers.signUp.handle)
   app.post("/auth/sign-in", { schema: signInSchema }, handlers.signIn.handle)
