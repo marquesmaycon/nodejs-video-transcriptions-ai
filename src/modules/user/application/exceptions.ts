@@ -20,3 +20,10 @@ export class InvalidAccessTokenError extends ApplicationException {
     super("Token de acesso inválido ou expirado.")
   }
 }
+
+/** Refresh token inexistente, expirado, revogado (inclusive por reuso) ou de um usuário inexistente ou inativo. */
+export class InvalidRefreshTokenError extends ApplicationException {
+  constructor() {
+    super("Refresh token inválido ou expirado.")
+  }
+}

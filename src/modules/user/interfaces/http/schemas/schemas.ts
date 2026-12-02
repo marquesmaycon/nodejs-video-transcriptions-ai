@@ -29,14 +29,23 @@ export const signInBodySchema = z
   })
   .meta({ id: "SignInBody" })
 
-export const signInResponseSchema = z
+const refreshTokenField = z
+  .string()
+  .describe("Refresh token opaco, de uso único, para renovar a sessão em `POST /api/v2/auth/refresh`.")
+  .meta({ example: "q8dJ0r3x1m4m2Wl7vYk9zT6pNcB5sHfGaE1uLwQoR2I" })
+
+/** Par de tokens devolvido pelo sign-in e pela renovação da sessão. */
+export const tokensResponseSchema = z
   .object({
     access_token: z
       .string()
-      .describe("JWT de acesso do usuário autenticado (id do usuário no claim `sub`).")
-      .meta({ example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJVczNyX3FXM2VSN3RZLXVJMXhBYkMifQ.signature" })
+      .describe("JWT de acesso, de curta duração, do usuário autenticado (id do usuário no claim `sub`).")
+      .meta({ example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJVczNyX3FXM2VSN3RZLXVJMXhBYkMifQ.signature" }),
+    refresh_token: refreshTokenField
   })
-  .meta({ id: "SignInResponse" })
+  .meta({ id: "TokensResponse" })
+
+export const refreshTokenBodySchema = z.object({ refresh_token: refreshTokenField }).meta({ id: "RefreshTokenBody" })
 
 /** Usuário exposto pela API (nunca inclui o hash da senha). */
 export const userSchema = z
@@ -52,5 +61,6 @@ export const userSchema = z
 
 export type SignUpBody = z.infer<typeof signUpBodySchema>
 export type SignInBody = z.infer<typeof signInBodySchema>
-export type SignInResponse = z.infer<typeof signInResponseSchema>
+export type TokensResponse = z.infer<typeof tokensResponseSchema>
+export type RefreshTokenBody = z.infer<typeof refreshTokenBodySchema>
 export type UserResponse = z.infer<typeof userSchema>

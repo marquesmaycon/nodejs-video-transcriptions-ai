@@ -4,7 +4,8 @@ import { describe, it } from "node:test"
 import {
   EmailAlreadyInUseError,
   InvalidAccessTokenError,
-  InvalidCredentialsError
+  InvalidCredentialsError,
+  InvalidRefreshTokenError
 } from "#/modules/user/application/exceptions.ts"
 import { ApplicationException } from "#/shared/exceptions/application.exception.ts"
 import { EntityAlreadyExistsException } from "#/shared/exceptions/entity-already-exists.exception.ts"
@@ -29,5 +30,12 @@ describe("erros de usuário", () => {
     assert.ok(error instanceof ApplicationException)
     assert.equal(error.name, "InvalidAccessTokenError")
     assert.equal(error.message, "Token de acesso inválido ou expirado.")
+  })
+
+  it("InvalidRefreshTokenError é uma ApplicationException com a mensagem padrão", () => {
+    const error = new InvalidRefreshTokenError()
+    assert.ok(error instanceof ApplicationException)
+    assert.equal(error.name, "InvalidRefreshTokenError")
+    assert.equal(error.message, "Refresh token inválido ou expirado.")
   })
 })

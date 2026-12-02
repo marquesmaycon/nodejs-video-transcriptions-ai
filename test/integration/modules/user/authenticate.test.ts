@@ -131,5 +131,7 @@ describe("autenticação das rotas privadas (integração)", () => {
     assert.deepEqual(document.paths["/api/v2/videos/{id}/chapters"]?.post?.security, [{ bearerAuth: [] }])
     assert.equal(document.paths["/api/v2/auth/sign-in"]?.post?.security, undefined)
     assert.equal(document.paths["/api/v2/auth/sign-up"]?.post?.security, undefined)
+    assert.equal(document.paths["/api/v2/auth/refresh"]?.post?.security, undefined)
+    assert.equal(document.paths["/api/v2/auth/sign-out"]?.post?.security, undefined)
   })
 })

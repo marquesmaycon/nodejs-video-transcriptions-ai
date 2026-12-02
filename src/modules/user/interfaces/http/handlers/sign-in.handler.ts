@@ -16,9 +16,9 @@ export class SignInHandler {
     const { email, password } = request.body
 
     try {
-      const { accessToken } = await this.useCase.execute(new SignInDTO({ email, password }))
+      const { accessToken, refreshToken } = await this.useCase.execute(new SignInDTO({ email, password }))
 
-      return reply.code(200).send({ access_token: accessToken })
+      return reply.code(200).send({ access_token: accessToken, refresh_token: refreshToken })
     } catch (error) {
       if (error instanceof InvalidCredentialsError) {
         return reply.code(403).send(forbiddenResponse(error.message))

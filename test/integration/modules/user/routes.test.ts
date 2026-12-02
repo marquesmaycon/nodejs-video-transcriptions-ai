@@ -2,14 +2,22 @@ import assert from "node:assert/strict"
 import { after, before, beforeEach, describe, it } from "node:test"
 
 import bcrypt from "bcrypt"
-import { eq } from "drizzle-orm"
+import { eq, isNull } from "drizzle-orm"
 import jwt, { type JwtPayload } from "jsonwebtoken"
 
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
+import { bearer } from "../../../helpers/auth.ts"
 import { closeDatabase, insertUser, resetDatabase } from "../../../helpers/database.ts"
 import { env } from "#/env.ts"
-import { users } from "#/modules/user/infrastructure/storage/tables.ts"
+import { RefreshToken } from "#/modules/user/domain/refresh-token.ts"
+import { refreshTokens, users } from "#/modules/user/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
+
+const invalidRefreshToken = {
+  error: "UNAUTHORIZED",
+  message: "Refresh token inválido ou expirado.",
+  statusCode: 401
+}
 
 const signUpPayload = {
   firstName: "Maria",
@@ -34,6 +42,20 @@ describe("rotas de autenticação (integração)", () => {
     await app.close()
     await closeDatabase()
   })
+
+  /** Sign-in com as credenciais padrão de `insertUser`. */
+  const signIn = () =>
+    app.inject({
+      method: "POST",
+      url: "/api/v2/auth/sign-in",
+      payload: { email: "maria.silva@example.com", password: "s3nh4-f0rt3" }
+    })
+
+  const refresh = (refreshToken: string) =>
+    app.inject({ method: "POST", url: "/api/v2/auth/refresh", payload: { refresh_token: refreshToken } })
+
+  const signOut = (refreshToken: string) =>
+    app.inject({ method: "POST", url: "/api/v2/auth/sign-out", payload: { refresh_token: refreshToken } })
 
   describe("POST /api/v2/auth/sign-up", () => {
     it("cadastra a conta com o hash da senha e retorna 201", async () => {
@@ -87,7 +109,7 @@ describe("rotas de autenticação (integração)", () => {
   })
 
   describe("POST /api/v2/auth/sign-in", () => {
-    it("retorna 200 com um JWT assinado contendo o id do usuário", async () => {
+    it("retorna 200 com um JWT assinado contendo o id do usuário e um refresh token", async () => {
       const user = await insertUser({ email: "maria.silva@example.com", password: "s3nh4-f0rt3" })
 
       const response = await app.inject({
@@ -98,11 +120,24 @@ describe("rotas de autenticação (integração)", () => {
 
       assert.equal(response.statusCode, 200)
       const body = response.json()
-      assert.deepEqual(Object.keys(body), ["access_token"])
+      assert.deepEqual(Object.keys(body), ["access_token", "refresh_token"])
 
       const payload = jwt.verify(body.access_token, env.JWT_SECRET) as JwtPayload
       assert.equal(payload.sub, user?.id)
       assert.ok(payload.exp && payload.iat && payload.exp > payload.iat)
+    })
+
+    it("persiste só o hash do refresh token, vinculado ao usuário", async () => {
+      const user = await insertUser()
+
+      const response = await signIn()
+
+      const rows = await db.select().from(refreshTokens)
+      assert.equal(rows.length, 1)
+      assert.equal(rows[0]?.user_id, user?.id)
+      assert.equal(rows[0]?.token_hash, RefreshToken.hash(response.json().refresh_token))
+      assert.equal(rows[0]?.revoked_at, null)
+      assert.ok((rows[0]?.expires_at.getTime() ?? 0) > Date.now())
     })
 
     it("autentica uma conta criada pelo sign-up", async () => {
@@ -143,5 +178,145 @@ describe("rotas de autenticação (integração)", () => {
       assert.equal(response.statusCode, 400)
       assert.equal(response.json().error, "VALIDATION_ERROR")
     })
+  })
+
+  describe("POST /api/v2/auth/refresh", () => {
+    it("troca o refresh token por um novo par que dá acesso às rotas privadas", async () => {
+      const user = await insertUser()
+      const { refresh_token } = (await signIn()).json()
+
+      const response = await refresh(refresh_token)
+
+      assert.equal(response.statusCode, 200)
+      const body = response.json()
+      assert.deepEqual(Object.keys(body), ["access_token", "refresh_token"])
+      assert.notEqual(body.refresh_token, refresh_token)
+      assert.equal(jwt.decode(body.access_token)?.sub, user?.id)
+
+      const videos = await app.inject({ method: "GET", url: "/api/v2/videos", headers: bearer(body.access_token) })
+      assert.equal(videos.statusCode, 200)
+    })
+
+    it("rotaciona: o refresh token usado é revogado e não vale de novo", async () => {
+      await insertUser()
+      const { refresh_token } = (await signIn()).json()
+      await refresh(refresh_token)
+
+      const [used] = await db
+        .select()
+        .from(refreshTokens)
+        .where(eq(refreshTokens.token_hash, RefreshToken.hash(refresh_token)))
+      assert.ok(used?.revoked_at instanceof Date)
+
+      const response = await refresh(refresh_token)
+      assert.equal(response.statusCode, 401)
+      assert.deepEqual(response.json(), invalidRefreshToken)
+    })
+
+    it("ao detectar reuso, revoga todas as sessões do usuário, inclusive a rotacionada", async () => {
+      await insertUser()
+      const stolen = (await signIn()).json().refresh_token
+      const otherDevice = (await signIn()).json().refresh_token
+      const rotated = (await refresh(stolen)).json().refresh_token
+
+      assert.equal((await refresh(stolen)).statusCode, 401)
+
+      assert.equal((await refresh(rotated)).statusCode, 401)
+      assert.equal((await refresh(otherDevice)).statusCode, 401)
+      const rows = await db.select().from(refreshTokens).where(isNull(refreshTokens.revoked_at))
+      assert.equal(rows.length, 0)
+    })
+
+    it("aceita só uma de duas renovações concorrentes com o mesmo token", async () => {
+      await insertUser()
+      const { refresh_token } = (await signIn()).json()
+
+      const responses = await Promise.all([refresh(refresh_token), refresh(refresh_token)])
+
+      assert.deepEqual(responses.map((response) => response.statusCode).sort(), [200, 401])
+    })
+
+    it("retorna 401 para um refresh token expirado", async () => {
+      await insertUser()
+      const { refresh_token } = (await signIn()).json()
+      await db.update(refreshTokens).set({ expires_at: new Date(Date.now() - 1000) })
+
+      const response = await refresh(refresh_token)
+
+      assert.equal(response.statusCode, 401)
+      assert.deepEqual(response.json(), invalidRefreshToken)
+    })
+
+    it("retorna 401 se a conta foi desativada depois do sign-in", async () => {
+      await insertUser()
+      const { refresh_token } = (await signIn()).json()
+      await db.update(users).set({ active: false })
+
+      const response = await refresh(refresh_token)
+
+      assert.equal(response.statusCode, 401)
+    })
+
+    it("retorna 401 para um refresh token desconhecido", async () => {
+      const response = await refresh("token-que-nao-existe")
+
+      assert.equal(response.statusCode, 401)
+      assert.deepEqual(response.json(), invalidRefreshToken)
+    })
+
+    it("retorna 400 VALIDATION_ERROR sem o refresh token", async () => {
+      const response = await app.inject({ method: "POST", url: "/api/v2/auth/refresh", payload: {} })
+
+      assert.equal(response.statusCode, 400)
+      assert.equal(response.json().error, "VALIDATION_ERROR")
+    })
+  })
+
+  describe("POST /api/v2/auth/sign-out", () => {
+    it("revoga o refresh token e retorna 204", async () => {
+      await insertUser()
+      const { refresh_token } = (await signIn()).json()
+
+      const response = await signOut(refresh_token)
+
+      assert.equal(response.statusCode, 204)
+      assert.equal(response.body, "")
+      assert.equal((await refresh(refresh_token)).statusCode, 401)
+    })
+
+    it("encerra só a sessão informada", async () => {
+      await insertUser()
+      const first = (await signIn()).json().refresh_token
+      const second = (await signIn()).json().refresh_token
+
+      await signOut(first)
+
+      assert.equal((await refresh(second)).statusCode, 200)
+    })
+
+    it("é idempotente: retorna 204 para token desconhecido ou já revogado", async () => {
+      await insertUser()
+      const { refresh_token } = (await signIn()).json()
+      await signOut(refresh_token)
+
+      assert.equal((await signOut(refresh_token)).statusCode, 204)
+      assert.equal((await signOut("token-que-nao-existe")).statusCode, 204)
+    })
+
+    it("retorna 400 VALIDATION_ERROR sem o refresh token", async () => {
+      const response = await app.inject({ method: "POST", url: "/api/v2/auth/sign-out", payload: {} })
+
+      assert.equal(response.statusCode, 400)
+      assert.equal(response.json().error, "VALIDATION_ERROR")
+    })
+  })
+
+  it("remove os refresh tokens junto com o usuário", async () => {
+    await insertUser()
+    await signIn()
+
+    await db.delete(users)
+
+    assert.equal((await db.select().from(refreshTokens)).length, 0)
   })
 })
