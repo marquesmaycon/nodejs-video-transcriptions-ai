@@ -2,8 +2,21 @@ import { eq } from "drizzle-orm"
 
 import { User } from "#/modules/user/domain/user.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
-import { users } from "#/modules/user/infrastructure/storage/tables.ts"
+import { type UserRow, users } from "#/modules/user/infrastructure/storage/tables.ts"
 import type { Database } from "#/shared/database/client.ts"
+
+function toEntity(row: UserRow): User {
+  return new User({
+    id: row.id,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    email: row.email,
+    password: row.password,
+    active: row.active,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  })
+}
 
 export class DrizzleUserRepository implements UserRepository {
   private readonly db: Database
@@ -19,18 +32,12 @@ export class DrizzleUserRepository implements UserRepository {
 
   async findByEmail(email: string): Promise<User | null> {
     const [row] = await this.db.select().from(users).where(eq(users.email, email)).limit(1)
-    if (!row) return null
+    return row ? toEntity(row) : null
+  }
 
-    return new User({
-      id: row.id,
-      firstName: row.first_name,
-      lastName: row.last_name,
-      email: row.email,
-      password: row.password,
-      active: row.active,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at
-    })
+  async findById(id: string): Promise<User | null> {
+    const [row] = await this.db.select().from(users).where(eq(users.id, id)).limit(1)
+    return row ? toEntity(row) : null
   }
 
   async create(user: User): Promise<void> {

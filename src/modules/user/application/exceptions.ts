@@ -13,3 +13,10 @@ export class InvalidCredentialsError extends ApplicationException {
     super("E-mail ou senha inválidos.")
   }
 }
+
+/** Token ausente, inválido ou expirado, ou de um usuário que não existe mais ou está inativo. */
+export class InvalidAccessTokenError extends ApplicationException {
+  constructor() {
+    super("Token de acesso inválido ou expirado.")
+  }
+}

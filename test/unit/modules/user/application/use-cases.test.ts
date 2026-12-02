@@ -3,11 +3,19 @@ import { describe, it } from "node:test"
 
 import bcrypt from "bcrypt"
 
+import { AuthenticateUseCase } from "#/modules/user/application/authenticate.use-case.ts"
+import { AuthenticateDTO } from "#/modules/user/application/dto/authenticate.dto.ts"
 import { ReturnTokenDTO } from "#/modules/user/application/dto/return-token.dto.ts"
+import { ReturnUserDTO } from "#/modules/user/application/dto/return-user.dto.ts"
 import { SignInDTO } from "#/modules/user/application/dto/sign-in.dto.ts"
 import { SignUpDTO } from "#/modules/user/application/dto/sign-up.dto.ts"
-import { EmailAlreadyInUseError, InvalidCredentialsError } from "#/modules/user/application/exceptions.ts"
+import {
+  EmailAlreadyInUseError,
+  InvalidAccessTokenError,
+  InvalidCredentialsError
+} from "#/modules/user/application/exceptions.ts"
 import type { TokenGenerator, TokenPayload } from "#/modules/user/application/ports/token-generator.ts"
+import type { TokenVerifier } from "#/modules/user/application/ports/token-verifier.ts"
 import { SignInUseCase } from "#/modules/user/application/sign-in.use-case.ts"
 import { SignUpUseCase } from "#/modules/user/application/sign-up.use-case.ts"
 import { User } from "#/modules/user/domain/user.ts"
@@ -17,6 +25,7 @@ function makeRepository(users: User[] = []): UserRepository {
   return {
     existsByEmail: async (email) => users.some((user) => user.email === email),
     findByEmail: async (email) => users.find((user) => user.email === email) ?? null,
+    findById: async (id) => users.find((user) => user.id === id) ?? null,
     create: async (user) => {
       users.push(user)
     }
@@ -29,6 +38,10 @@ function makeTokenGenerator(calls: TokenPayload[] = []): TokenGenerator {
     return `token-${payload.userId}`
   }
 }
+
+/** Aceita apenas tokens no formato `token-<userId>`, como os de `makeTokenGenerator`. */
+const fakeVerifyToken: TokenVerifier = (token) =>
+  token.startsWith("token-") ? { userId: token.slice("token-".length) } : null
 
 const signUpInput = {
   firstName: "Maria",
@@ -114,6 +127,48 @@ describe("user use cases", () => {
       await assert.rejects(
         useCase.execute(new SignInDTO({ email: "ninguem@example.com", password: "s3nh4-f0rt3" })),
         InvalidCredentialsError
+      )
+    })
+  })
+
+  describe("AuthenticateUseCase", () => {
+    it("devolve o usuário dono de um token válido, sem o hash da senha", async () => {
+      const user = await makeUser()
+      const useCase = new AuthenticateUseCase({ userRepository: makeRepository([user]), verifyToken: fakeVerifyToken })
+
+      const result = await useCase.execute(new AuthenticateDTO({ accessToken: `token-${user.id}` }))
+
+      assert.ok(result instanceof ReturnUserDTO)
+      assert.deepEqual(result, ReturnUserDTO.fromEntity(user))
+      assert.ok(!("password" in result))
+    })
+
+    it("lança InvalidAccessTokenError se o token não é válido", async () => {
+      const user = await makeUser()
+      const useCase = new AuthenticateUseCase({ userRepository: makeRepository([user]), verifyToken: fakeVerifyToken })
+
+      await assert.rejects(
+        useCase.execute(new AuthenticateDTO({ accessToken: "qualquer-coisa" })),
+        InvalidAccessTokenError
+      )
+    })
+
+    it("lança InvalidAccessTokenError se o usuário do token não existe mais", async () => {
+      const useCase = new AuthenticateUseCase({ userRepository: makeRepository(), verifyToken: fakeVerifyToken })
+
+      await assert.rejects(
+        useCase.execute(new AuthenticateDTO({ accessToken: "token-usr_removido" })),
+        InvalidAccessTokenError
+      )
+    })
+
+    it("lança InvalidAccessTokenError se o usuário do token está inativo", async () => {
+      const user = new User({ ...(await makeUser()), active: false })
+      const useCase = new AuthenticateUseCase({ userRepository: makeRepository([user]), verifyToken: fakeVerifyToken })
+
+      await assert.rejects(
+        useCase.execute(new AuthenticateDTO({ accessToken: `token-${user.id}` })),
+        InvalidAccessTokenError
       )
     })
   })

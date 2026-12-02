@@ -1,7 +1,11 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { EmailAlreadyInUseError, InvalidCredentialsError } from "#/modules/user/application/exceptions.ts"
+import {
+  EmailAlreadyInUseError,
+  InvalidAccessTokenError,
+  InvalidCredentialsError
+} from "#/modules/user/application/exceptions.ts"
 import { ApplicationException } from "#/shared/exceptions/application.exception.ts"
 import { EntityAlreadyExistsException } from "#/shared/exceptions/entity-already-exists.exception.ts"
 
@@ -18,5 +22,12 @@ describe("erros de usuário", () => {
     assert.ok(error instanceof ApplicationException)
     assert.equal(error.name, "InvalidCredentialsError")
     assert.equal(error.message, "E-mail ou senha inválidos.")
+  })
+
+  it("InvalidAccessTokenError é uma ApplicationException com a mensagem padrão", () => {
+    const error = new InvalidAccessTokenError()
+    assert.ok(error instanceof ApplicationException)
+    assert.equal(error.name, "InvalidAccessTokenError")
+    assert.equal(error.message, "Token de acesso inválido ou expirado.")
   })
 })
