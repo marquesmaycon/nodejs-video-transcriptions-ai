@@ -46,6 +46,7 @@ describe("user DTOs", () => {
         email: "maria@example.com",
         password: "$2b$10$hash",
         active: true,
+        role: "ADMIN",
         createdAt,
         updatedAt
       })
@@ -62,6 +63,7 @@ describe("user DTOs", () => {
           lastName: "Silva",
           email: "maria@example.com",
           active: true,
+          role: "ADMIN",
           createdAt,
           updatedAt
         }

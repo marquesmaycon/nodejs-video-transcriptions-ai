@@ -13,6 +13,7 @@ function toEntity(row: UserRow): User {
     email: row.email,
     password: row.password,
     active: row.active,
+    role: row.role,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   })
@@ -48,6 +49,7 @@ export class DrizzleUserRepository implements UserRepository {
       email: user.email,
       password: user.password,
       active: user.active,
+      role: user.role,
       created_at: user.createdAt,
       updated_at: user.updatedAt
     })

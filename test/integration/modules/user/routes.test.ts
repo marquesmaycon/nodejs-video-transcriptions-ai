@@ -68,6 +68,7 @@ describe("rotas de autenticação (integração)", () => {
       assert.equal(row?.first_name, "Maria")
       assert.equal(row?.last_name, "Silva")
       assert.equal(row?.active, true)
+      assert.equal(row?.role, "USER")
       assert.notEqual(row?.password, signUpPayload.password)
       assert.ok(await bcrypt.compare(signUpPayload.password, row?.password ?? ""))
     })

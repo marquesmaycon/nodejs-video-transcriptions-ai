@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { USER_ROLES } from "#/modules/user/domain/role.ts"
 import { timestampsShape } from "#/shared/http/common.schema.ts"
 
 export const signUpBodySchema = z
@@ -55,6 +56,10 @@ export const userSchema = z
     last_name: z.string().describe("Sobrenome.").meta({ example: "Silva" }),
     email: z.string().describe("E-mail da conta.").meta({ example: "maria.silva@example.com" }),
     active: z.boolean().describe("Se a conta está ativa.").meta({ example: true }),
+    role: z
+      .enum(USER_ROLES)
+      .describe("Papel da conta: `USER` só consulta; `ADMIN` também cria, altera e remove.")
+      .meta({ example: "USER" }),
     ...timestampsShape
   })
   .meta({ id: "User" })

@@ -15,6 +15,7 @@ const user = new ReturnUserDTO({
   lastName: "Silva",
   email: "maria@example.com",
   active: true,
+  role: "USER",
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: new Date("2026-01-01T00:00:00.000Z")
 })

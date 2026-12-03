@@ -1,5 +1,7 @@
 import { nanoid } from "nanoid"
 
+import { DEFAULT_USER_ROLE, type UserRole } from "#/modules/user/domain/role.ts"
+
 export type UserProps = {
   id: string
   firstName: string
@@ -7,6 +9,7 @@ export type UserProps = {
   email: string
   password: string
   active: boolean
+  role: UserRole
   createdAt: Date
   updatedAt: Date
 }
@@ -21,6 +24,7 @@ export class User {
   readonly email: string
   readonly password: string
   readonly active: boolean
+  readonly role: UserRole
   readonly createdAt: Date
   readonly updatedAt: Date
 
@@ -31,11 +35,12 @@ export class User {
     this.email = props.email
     this.password = props.password
     this.active = props.active
+    this.role = props.role
     this.createdAt = props.createdAt
     this.updatedAt = props.updatedAt
   }
 
-  /** Cria um usuário novo, ativo, com os dados informados no cadastro. */
+  /** Cria um usuário novo, ativo e com o papel padrão (`USER`), com os dados informados no cadastro. */
   static create({ firstName, lastName, email, password }: CreateUserProps): User {
     const now = new Date()
 
@@ -46,6 +51,7 @@ export class User {
       email,
       password,
       active: true,
+      role: DEFAULT_USER_ROLE,
       createdAt: now,
       updatedAt: now
     })
