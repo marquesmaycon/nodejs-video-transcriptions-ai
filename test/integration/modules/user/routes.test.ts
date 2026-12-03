@@ -2,15 +2,15 @@ import assert from "node:assert/strict"
 import { after, before, beforeEach, describe, it } from "node:test"
 
 import bcrypt from "bcrypt"
-import { eq, isNull } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import jwt, { type JwtPayload } from "jsonwebtoken"
 
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
 import { bearer } from "../../../helpers/auth.ts"
 import { closeDatabase, insertUser, resetDatabase } from "../../../helpers/database.ts"
 import { env } from "#/env.ts"
-import { RefreshToken } from "#/modules/user/domain/refresh-token.ts"
-import { refreshTokens, users } from "#/modules/user/infrastructure/storage/tables.ts"
+import { Session } from "#/modules/user/domain/session.ts"
+import { sessions, users } from "#/modules/user/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
 
 const invalidRefreshToken = {
@@ -43,13 +43,13 @@ describe("rotas de autenticação (integração)", () => {
     await closeDatabase()
   })
 
-  /** Sign-in com as credenciais padrão de `insertUser`. */
-  const signIn = () =>
-    app.inject({
-      method: "POST",
-      url: "/api/v2/auth/sign-in",
-      payload: { email: "maria.silva@example.com", password: "s3nh4-f0rt3" }
-    })
+  /** Sign-in com a senha padrão de `insertUser`. */
+  const signIn = (email = "maria.silva@example.com") =>
+    app.inject({ method: "POST", url: "/api/v2/auth/sign-in", payload: { email, password: "s3nh4-f0rt3" } })
+
+  /** Status de uma rota privada chamada com o token de acesso. */
+  const getVideosStatus = async (accessToken: string) =>
+    (await app.inject({ method: "GET", url: "/api/v2/videos", headers: bearer(accessToken) })).statusCode
 
   const refresh = (refreshToken: string) =>
     app.inject({ method: "POST", url: "/api/v2/auth/refresh", payload: { refresh_token: refreshToken } })
@@ -127,16 +127,16 @@ describe("rotas de autenticação (integração)", () => {
       assert.ok(payload.exp && payload.iat && payload.exp > payload.iat)
     })
 
-    it("persiste só o hash do refresh token, vinculado ao usuário", async () => {
+    it("abre a sessão do usuário com o jti do token de acesso e só o hash do refresh token", async () => {
       const user = await insertUser()
 
-      const response = await signIn()
+      const { access_token, refresh_token } = (await signIn()).json()
 
-      const rows = await db.select().from(refreshTokens)
+      const rows = await db.select().from(sessions)
       assert.equal(rows.length, 1)
       assert.equal(rows[0]?.user_id, user?.id)
-      assert.equal(rows[0]?.token_hash, RefreshToken.hash(response.json().refresh_token))
-      assert.equal(rows[0]?.revoked_at, null)
+      assert.equal(rows[0]?.jti, jwt.decode(access_token, { json: true })?.jti)
+      assert.equal(rows[0]?.refresh_token_hash, Session.hashRefreshToken(refresh_token))
       assert.ok((rows[0]?.expires_at.getTime() ?? 0) > Date.now())
     })
 
@@ -192,39 +192,31 @@ describe("rotas de autenticação (integração)", () => {
       assert.deepEqual(Object.keys(body), ["access_token", "refresh_token"])
       assert.notEqual(body.refresh_token, refresh_token)
       assert.equal(jwt.decode(body.access_token)?.sub, user?.id)
-
-      const videos = await app.inject({ method: "GET", url: "/api/v2/videos", headers: bearer(body.access_token) })
-      assert.equal(videos.statusCode, 200)
+      assert.equal(await getVideosStatus(body.access_token), 200)
     })
 
-    it("rotaciona: o refresh token usado é revogado e não vale de novo", async () => {
+    it("rotaciona: o refresh token e o token de acesso anteriores deixam de valer na hora", async () => {
       await insertUser()
-      const { refresh_token } = (await signIn()).json()
+      const { access_token, refresh_token } = (await signIn()).json()
+
       await refresh(refresh_token)
 
-      const [used] = await db
-        .select()
-        .from(refreshTokens)
-        .where(eq(refreshTokens.token_hash, RefreshToken.hash(refresh_token)))
-      assert.ok(used?.revoked_at instanceof Date)
-
+      assert.equal(await getVideosStatus(access_token), 401)
       const response = await refresh(refresh_token)
       assert.equal(response.statusCode, 401)
       assert.deepEqual(response.json(), invalidRefreshToken)
     })
 
-    it("ao detectar reuso, revoga todas as sessões do usuário, inclusive a rotacionada", async () => {
-      await insertUser()
-      const stolen = (await signIn()).json().refresh_token
-      const otherDevice = (await signIn()).json().refresh_token
-      const rotated = (await refresh(stolen)).json().refresh_token
+    it("mantém uma única linha por usuário, com o jti do token de acesso atual", async () => {
+      const user = await insertUser()
+      const first = (await signIn()).json()
+      const { access_token, refresh_token } = (await refresh(first.refresh_token)).json()
 
-      assert.equal((await refresh(stolen)).statusCode, 401)
-
-      assert.equal((await refresh(rotated)).statusCode, 401)
-      assert.equal((await refresh(otherDevice)).statusCode, 401)
-      const rows = await db.select().from(refreshTokens).where(isNull(refreshTokens.revoked_at))
-      assert.equal(rows.length, 0)
+      const rows = await db.select().from(sessions)
+      assert.equal(rows.length, 1)
+      assert.equal(rows[0]?.user_id, user?.id)
+      assert.equal(rows[0]?.jti, jwt.decode(access_token, { json: true })?.jti)
+      assert.equal(rows[0]?.refresh_token_hash, Session.hashRefreshToken(refresh_token))
     })
 
     it("aceita só uma de duas renovações concorrentes com o mesmo token", async () => {
@@ -234,12 +226,14 @@ describe("rotas de autenticação (integração)", () => {
       const responses = await Promise.all([refresh(refresh_token), refresh(refresh_token)])
 
       assert.deepEqual(responses.map((response) => response.statusCode).sort(), [200, 401])
+      const winner = responses.find((response) => response.statusCode === 200)?.json()
+      assert.equal(await getVideosStatus(winner.access_token), 200)
     })
 
-    it("retorna 401 para um refresh token expirado", async () => {
+    it("retorna 401 para uma sessão expirada", async () => {
       await insertUser()
       const { refresh_token } = (await signIn()).json()
-      await db.update(refreshTokens).set({ expires_at: new Date(Date.now() - 1000) })
+      await db.update(sessions).set({ expires_at: new Date(Date.now() - 1000) })
 
       const response = await refresh(refresh_token)
 
@@ -272,35 +266,60 @@ describe("rotas de autenticação (integração)", () => {
     })
   })
 
-  describe("POST /api/v2/auth/sign-out", () => {
-    it("revoga o refresh token e retorna 204", async () => {
+  describe("sessão única por usuário", () => {
+    it("um novo sign-in invalida o token de acesso e o refresh token da sessão anterior", async () => {
       await insertUser()
-      const { refresh_token } = (await signIn()).json()
+      const previous = (await signIn()).json()
+      const current = (await signIn()).json()
+
+      assert.equal(await getVideosStatus(previous.access_token), 401)
+      assert.equal((await refresh(previous.refresh_token)).statusCode, 401)
+      assert.equal(await getVideosStatus(current.access_token), 200)
+      assert.equal((await db.select().from(sessions)).length, 1)
+    })
+
+    it("não afeta a sessão de outros usuários", async () => {
+      await insertUser({ email: "maria.silva@example.com" })
+      await insertUser({ email: "joao@example.com" })
+      const maria = (await signIn()).json()
+
+      await signIn("joao@example.com")
+
+      assert.equal(await getVideosStatus(maria.access_token), 200)
+    })
+  })
+
+  describe("POST /api/v2/auth/sign-out", () => {
+    it("encerra a sessão: refresh token e token de acesso deixam de valer", async () => {
+      await insertUser()
+      const { access_token, refresh_token } = (await signIn()).json()
 
       const response = await signOut(refresh_token)
 
       assert.equal(response.statusCode, 204)
       assert.equal(response.body, "")
+      assert.equal(await getVideosStatus(access_token), 401)
       assert.equal((await refresh(refresh_token)).statusCode, 401)
+      assert.equal((await db.select().from(sessions)).length, 0)
     })
 
-    it("encerra só a sessão informada", async () => {
-      await insertUser()
-      const first = (await signIn()).json().refresh_token
-      const second = (await signIn()).json().refresh_token
-
-      await signOut(first)
-
-      assert.equal((await refresh(second)).statusCode, 200)
-    })
-
-    it("é idempotente: retorna 204 para token desconhecido ou já revogado", async () => {
+    it("é idempotente: retorna 204 para token desconhecido ou de sessão já encerrada", async () => {
       await insertUser()
       const { refresh_token } = (await signIn()).json()
       await signOut(refresh_token)
 
       assert.equal((await signOut(refresh_token)).statusCode, 204)
       assert.equal((await signOut("token-que-nao-existe")).statusCode, 204)
+    })
+
+    it("com um refresh token já rotacionado, não encerra a sessão atual", async () => {
+      await insertUser()
+      const first = (await signIn()).json()
+      const current = (await refresh(first.refresh_token)).json()
+
+      await signOut(first.refresh_token)
+
+      assert.equal(await getVideosStatus(current.access_token), 200)
     })
 
     it("retorna 400 VALIDATION_ERROR sem o refresh token", async () => {
@@ -311,12 +330,12 @@ describe("rotas de autenticação (integração)", () => {
     })
   })
 
-  it("remove os refresh tokens junto com o usuário", async () => {
+  it("remove a sessão junto com o usuário", async () => {
     await insertUser()
     await signIn()
 
     await db.delete(users)
 
-    assert.equal((await db.select().from(refreshTokens)).length, 0)
+    assert.equal((await db.select().from(sessions)).length, 0)
   })
 })

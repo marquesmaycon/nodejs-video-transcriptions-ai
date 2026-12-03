@@ -5,7 +5,6 @@ import bcrypt from "bcrypt"
 
 import { AuthenticateUseCase } from "#/modules/user/application/authenticate.use-case.ts"
 import { AuthenticateDTO } from "#/modules/user/application/dto/authenticate.dto.ts"
-import { IssueTokensDTO } from "#/modules/user/application/dto/issue-tokens.dto.ts"
 import { RefreshTokenDTO } from "#/modules/user/application/dto/refresh-token.dto.ts"
 import { ReturnTokenDTO } from "#/modules/user/application/dto/return-token.dto.ts"
 import { ReturnUserDTO } from "#/modules/user/application/dto/return-user.dto.ts"
@@ -17,17 +16,16 @@ import {
   InvalidCredentialsError,
   InvalidRefreshTokenError
 } from "#/modules/user/application/exceptions.ts"
-import { IssueTokensUseCase } from "#/modules/user/application/issue-tokens.use-case.ts"
 import type { TokenGenerator, TokenPayload } from "#/modules/user/application/ports/token-generator.ts"
 import type { TokenVerifier } from "#/modules/user/application/ports/token-verifier.ts"
 import { RefreshSessionUseCase } from "#/modules/user/application/refresh-session.use-case.ts"
 import { SignInUseCase } from "#/modules/user/application/sign-in.use-case.ts"
 import { SignOutUseCase } from "#/modules/user/application/sign-out.use-case.ts"
 import { SignUpUseCase } from "#/modules/user/application/sign-up.use-case.ts"
-import { RefreshToken } from "#/modules/user/domain/refresh-token.ts"
+import { Session } from "#/modules/user/domain/session.ts"
 import { User } from "#/modules/user/domain/user.ts"
-import type { RefreshTokenRepository } from "#/modules/user/infrastructure/storage/refresh-token.repository.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
+import type { SessionRepository } from "#/modules/user/infrastructure/storage/session.repository.ts"
 
 function makeRepository(users: User[] = []): UserRepository {
   return {
@@ -40,55 +38,48 @@ function makeRepository(users: User[] = []): UserRepository {
   }
 }
 
-/** Repositório em memória; `tokens` é mutado para que o teste inspecione o estado. */
-function makeRefreshTokenRepository(tokens: RefreshToken[] = []): RefreshTokenRepository {
-  const revokeAt = (index: number) => {
-    tokens[index] = new RefreshToken({ ...(tokens[index] as RefreshToken), revokedAt: new Date() })
-  }
+/** Repositório em memória, uma sessão por usuário; `sessions` é mutado para o teste inspecionar o estado. */
+function makeSessionRepository(sessions = new Map<string, Session>()): SessionRepository {
+  const findByHash = (hash: string) => [...sessions.values()].find((session) => session.refreshTokenHash === hash)
   return {
-    create: async (refreshToken) => {
-      tokens.push(refreshToken)
+    save: async (session) => {
+      sessions.set(session.userId, session)
     },
-    findByHash: async (tokenHash) => tokens.find((token) => token.tokenHash === tokenHash) ?? null,
-    revoke: async (id) => {
-      const index = tokens.findIndex((token) => token.id === id && !token.isRevoked)
-      if (index === -1) return false
-      revokeAt(index)
+    findByUserId: async (userId) => sessions.get(userId) ?? null,
+    findByRefreshTokenHash: async (hash) => findByHash(hash) ?? null,
+    rotate: async (session, previousHash) => {
+      if (sessions.get(session.userId)?.refreshTokenHash !== previousHash) return false
+      sessions.set(session.userId, session)
       return true
     },
-    revokeAllByUserId: async (userId) => {
-      tokens.forEach((token, index) => {
-        if (token.userId === userId && !token.isRevoked) revokeAt(index)
-      })
+    deleteByRefreshTokenHash: async (hash) => {
+      const session = findByHash(hash)
+      if (session) sessions.delete(session.userId)
     }
   }
 }
 
-/** Emite um refresh token do usuário e o grava em `tokens`; devolve o valor em texto puro. */
-function seedRefreshToken(tokens: RefreshToken[], userId: string, overrides: Partial<RefreshToken> = {}): string {
-  const { refreshToken, token } = RefreshToken.issue({ userId, expiresInDays: 7 })
-  tokens.push(new RefreshToken({ ...refreshToken, ...overrides }))
-  return token
+/** Abre uma sessão do usuário em `sessions`; devolve a sessão e o refresh token em texto puro. */
+function seedSession(sessions: Map<string, Session>, userId: string, overrides: Partial<Session> = {}) {
+  const { session, refreshToken } = Session.start({ userId, expiresInDays: 7 })
+  const stored = new Session({ ...session, ...overrides })
+  sessions.set(userId, stored)
+  return { session: stored, refreshToken }
 }
 
-function makeIssueTokens(tokens: RefreshToken[] = [], calls: TokenPayload[] = []) {
-  return new IssueTokensUseCase({
-    refreshTokenRepository: makeRefreshTokenRepository(tokens),
-    generateToken: makeTokenGenerator(calls),
-    refreshTokenExpiresInDays: 7
-  })
-}
-
+/** Gera tokens no formato `token:<userId>:<jti>`, sem assinatura. */
 function makeTokenGenerator(calls: TokenPayload[] = []): TokenGenerator {
   return (payload) => {
     calls.push(payload)
-    return `token-${payload.userId}`
+    return `token:${payload.userId}:${payload.jti}`
   }
 }
 
-/** Aceita apenas tokens no formato `token-<userId>`, como os de `makeTokenGenerator`. */
-const fakeVerifyToken: TokenVerifier = (token) =>
-  token.startsWith("token-") ? { userId: token.slice("token-".length) } : null
+/** Aceita apenas tokens no formato de `makeTokenGenerator`. */
+const fakeVerifyToken: TokenVerifier = (token) => {
+  const [prefix, userId, jti] = token.split(":")
+  return prefix === "token" && userId && jti ? { userId, jti } : null
+}
 
 const signUpInput = {
   firstName: "Maria",
@@ -97,8 +88,18 @@ const signUpInput = {
   password: "s3nh4-f0rt3"
 }
 
-async function makeUser(password = "s3nh4-f0rt3"): Promise<User> {
-  return User.create({ ...signUpInput, password: await bcrypt.hash(password, 4) })
+async function makeUser({ password = "s3nh4-f0rt3", active = true } = {}): Promise<User> {
+  const user = User.create({ ...signUpInput, password: await bcrypt.hash(password, 4) })
+  return new User({ ...user, active })
+}
+
+function makeSessionDeps(users: User[], sessions: Map<string, Session>, calls: TokenPayload[] = []) {
+  return {
+    userRepository: makeRepository(users),
+    sessionRepository: makeSessionRepository(sessions),
+    generateToken: makeTokenGenerator(calls),
+    sessionExpiresInDays: 7
+  }
 }
 
 describe("user use cases", () => {
@@ -137,74 +138,52 @@ describe("user use cases", () => {
     })
   })
 
-  describe("IssueTokensUseCase", () => {
-    it("devolve o token de acesso e persiste o hash do refresh token do usuário", async () => {
-      const tokens: RefreshToken[] = []
-      const calls: TokenPayload[] = []
-
-      const result = await makeIssueTokens(tokens, calls).execute(new IssueTokensDTO({ userId: "usr_1" }))
-
-      assert.ok(result instanceof ReturnTokenDTO)
-      assert.equal(result.accessToken, "token-usr_1")
-      assert.deepEqual(calls, [{ userId: "usr_1" }])
-      assert.equal(tokens.length, 1)
-      assert.equal(tokens[0]?.userId, "usr_1")
-      assert.equal(tokens[0]?.tokenHash, RefreshToken.hash(result.refreshToken))
-      assert.equal(tokens[0]?.isRevoked, false)
-    })
-
-    it("usa a validade configurada para o refresh token", async () => {
-      const tokens: RefreshToken[] = []
-      const useCase = new IssueTokensUseCase({
-        refreshTokenRepository: makeRefreshTokenRepository(tokens),
-        generateToken: makeTokenGenerator(),
-        refreshTokenExpiresInDays: 30
-      })
-
-      await useCase.execute(new IssueTokensDTO({ userId: "usr_1" }))
-
-      const [token] = tokens
-      assert.equal((token?.expiresAt.getTime() ?? 0) - (token?.createdAt.getTime() ?? 0), 30 * 24 * 60 * 60 * 1000)
-    })
-  })
-
   describe("SignInUseCase", () => {
-    it("abre uma sessão para o usuário: token de acesso e refresh token", async () => {
+    it("abre uma sessão e devolve o token de acesso com o jti dela e o refresh token", async () => {
       const user = await makeUser()
-      const tokens: RefreshToken[] = []
+      const sessions = new Map<string, Session>()
       const calls: TokenPayload[] = []
-      const useCase = new SignInUseCase({
-        userRepository: makeRepository([user]),
-        issueTokens: makeIssueTokens(tokens, calls)
-      })
+      const useCase = new SignInUseCase(makeSessionDeps([user], sessions, calls))
 
       const result = await useCase.execute(new SignInDTO({ email: user.email, password: "s3nh4-f0rt3" }))
 
+      const session = sessions.get(user.id)
       assert.ok(result instanceof ReturnTokenDTO)
-      assert.equal(result.accessToken, `token-${user.id}`)
-      assert.equal(tokens[0]?.tokenHash, RefreshToken.hash(result.refreshToken))
-      assert.deepEqual(calls, [{ userId: user.id }])
+      assert.equal(result.accessToken, `token:${user.id}:${session?.jti}`)
+      assert.equal(session?.refreshTokenHash, Session.hashRefreshToken(result.refreshToken))
+      assert.deepEqual(calls, [{ userId: user.id, jti: session?.jti }])
     })
 
-    it("lança InvalidCredentialsError se a senha não confere e não abre sessão", async () => {
+    it("substitui a sessão anterior do usuário (sessão única)", async () => {
       const user = await makeUser()
-      const tokens: RefreshToken[] = []
+      const sessions = new Map<string, Session>()
+      const { session: previous } = seedSession(sessions, user.id)
+      const useCase = new SignInUseCase(makeSessionDeps([user], sessions))
+
+      await useCase.execute(new SignInDTO({ email: user.email, password: "s3nh4-f0rt3" }))
+
+      assert.equal(sessions.size, 1)
+      assert.notEqual(sessions.get(user.id)?.jti, previous.jti)
+      assert.notEqual(sessions.get(user.id)?.refreshTokenHash, previous.refreshTokenHash)
+    })
+
+    it("lança InvalidCredentialsError se a senha não confere e não mexe na sessão", async () => {
+      const user = await makeUser()
+      const sessions = new Map<string, Session>()
+      const { session: previous } = seedSession(sessions, user.id)
       const calls: TokenPayload[] = []
-      const useCase = new SignInUseCase({
-        userRepository: makeRepository([user]),
-        issueTokens: makeIssueTokens(tokens, calls)
-      })
+      const useCase = new SignInUseCase(makeSessionDeps([user], sessions, calls))
 
       await assert.rejects(
         useCase.execute(new SignInDTO({ email: user.email, password: "senha-errada" })),
         InvalidCredentialsError
       )
       assert.equal(calls.length, 0)
-      assert.equal(tokens.length, 0)
+      assert.equal(sessions.get(user.id), previous)
     })
 
     it("lança InvalidCredentialsError se o e-mail não existe", async () => {
-      const useCase = new SignInUseCase({ userRepository: makeRepository(), issueTokens: makeIssueTokens() })
+      const useCase = new SignInUseCase(makeSessionDeps([], new Map()))
 
       await assert.rejects(
         useCase.execute(new SignInDTO({ email: "ninguem@example.com", password: "s3nh4-f0rt3" })),
@@ -215,31 +194,34 @@ describe("user use cases", () => {
 
   describe("RefreshSessionUseCase", () => {
     async function setup({ active = true } = {}) {
-      const user = new User({ ...(await makeUser()), active })
-      const tokens: RefreshToken[] = []
-      const useCase = new RefreshSessionUseCase({
-        userRepository: makeRepository([user]),
-        refreshTokenRepository: makeRefreshTokenRepository(tokens),
-        issueTokens: makeIssueTokens(tokens)
-      })
-      return { user, tokens, useCase }
+      const user = await makeUser({ active })
+      const sessions = new Map<string, Session>()
+      const useCase = new RefreshSessionUseCase(makeSessionDeps([user], sessions))
+      return { user, sessions, useCase }
     }
 
-    it("troca o refresh token por um novo par e revoga o token usado (rotação)", async () => {
-      const { user, tokens, useCase } = await setup()
-      const token = seedRefreshToken(tokens, user.id)
+    it("rotaciona a sessão: novo jti e novo refresh token", async () => {
+      const { user, sessions, useCase } = await setup()
+      const { session: previous, refreshToken } = seedSession(sessions, user.id)
 
-      const result = await useCase.execute(new RefreshTokenDTO({ refreshToken: token }))
+      const result = await useCase.execute(new RefreshTokenDTO({ refreshToken }))
 
-      assert.equal(result.accessToken, `token-${user.id}`)
-      assert.notEqual(result.refreshToken, token)
-      assert.equal(tokens.length, 2)
-      assert.equal(tokens[0]?.isRevoked, true)
-      assert.equal(tokens[1]?.tokenHash, RefreshToken.hash(result.refreshToken))
-      assert.equal(tokens[1]?.isRevoked, false)
+      const current = sessions.get(user.id)
+      assert.notEqual(current?.jti, previous.jti)
+      assert.equal(result.accessToken, `token:${user.id}:${current?.jti}`)
+      assert.notEqual(result.refreshToken, refreshToken)
+      assert.equal(current?.refreshTokenHash, Session.hashRefreshToken(result.refreshToken))
     })
 
-    it("lança InvalidRefreshTokenError se o token não existe", async () => {
+    it("não aceita o mesmo refresh token duas vezes", async () => {
+      const { user, sessions, useCase } = await setup()
+      const { refreshToken } = seedSession(sessions, user.id)
+      await useCase.execute(new RefreshTokenDTO({ refreshToken }))
+
+      await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken })), InvalidRefreshTokenError)
+    })
+
+    it("lança InvalidRefreshTokenError se o token não pertence a nenhuma sessão", async () => {
       const { useCase } = await setup()
 
       await assert.rejects(
@@ -248,82 +230,84 @@ describe("user use cases", () => {
       )
     })
 
-    it("lança InvalidRefreshTokenError se o token expirou e não emite outro", async () => {
-      const { user, tokens, useCase } = await setup()
-      const token = seedRefreshToken(tokens, user.id, { expiresAt: new Date(Date.now() - 1000) })
+    it("lança InvalidRefreshTokenError se a sessão expirou e não a renova", async () => {
+      const { user, sessions, useCase } = await setup()
+      const { session, refreshToken } = seedSession(sessions, user.id, { expiresAt: new Date(Date.now() - 1000) })
 
-      await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken: token })), InvalidRefreshTokenError)
-      assert.equal(tokens.length, 1)
-    })
-
-    it("ao reusar um token já rotacionado, revoga todas as sessões do usuário", async () => {
-      const { user, tokens, useCase } = await setup()
-      const token = seedRefreshToken(tokens, user.id)
-      const otherSession = seedRefreshToken(tokens, user.id)
-      const { refreshToken: rotated } = await useCase.execute(new RefreshTokenDTO({ refreshToken: token }))
-
-      await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken: token })), InvalidRefreshTokenError)
-
-      assert.ok(tokens.every((stored) => stored.isRevoked))
-      for (const revoked of [rotated, otherSession]) {
-        await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken: revoked })), InvalidRefreshTokenError)
-      }
-    })
-
-    it("não afeta as sessões de outros usuários ao detectar reuso", async () => {
-      const { user, tokens, useCase } = await setup()
-      const token = seedRefreshToken(tokens, user.id, { revokedAt: new Date() })
-      seedRefreshToken(tokens, "usr_outro")
-
-      await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken: token })), InvalidRefreshTokenError)
-
-      assert.equal(tokens.find((stored) => stored.userId === "usr_outro")?.isRevoked, false)
+      await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken })), InvalidRefreshTokenError)
+      assert.equal(sessions.get(user.id), session)
     })
 
     it("lança InvalidRefreshTokenError se o usuário está inativo", async () => {
-      const { user, tokens, useCase } = await setup({ active: false })
-      const token = seedRefreshToken(tokens, user.id)
+      const { user, sessions, useCase } = await setup({ active: false })
+      const { session, refreshToken } = seedSession(sessions, user.id)
 
-      await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken: token })), InvalidRefreshTokenError)
-      assert.equal(tokens.length, 1)
+      await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken })), InvalidRefreshTokenError)
+      assert.equal(sessions.get(user.id), session)
     })
 
     it("lança InvalidRefreshTokenError se o usuário não existe mais", async () => {
-      const { tokens, useCase } = await setup()
-      const token = seedRefreshToken(tokens, "usr_removido")
+      const { sessions, useCase } = await setup()
+      const { refreshToken } = seedSession(sessions, "usr_removido")
 
-      await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken: token })), InvalidRefreshTokenError)
+      await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken })), InvalidRefreshTokenError)
+    })
+
+    it("lança InvalidRefreshTokenError se outra renovação trocou a sessão antes", async () => {
+      const user = await makeUser()
+      const sessions = new Map<string, Session>()
+      const { refreshToken } = seedSession(sessions, user.id)
+      const sessionRepository = makeSessionRepository(sessions)
+      const useCase = new RefreshSessionUseCase({
+        ...makeSessionDeps([user], sessions),
+        // Simula a corrida: a sessão é encontrada, mas já foi rotacionada quando o UPDATE chega
+        sessionRepository: { ...sessionRepository, rotate: async () => false }
+      })
+
+      await assert.rejects(useCase.execute(new RefreshTokenDTO({ refreshToken })), InvalidRefreshTokenError)
     })
   })
 
   describe("SignOutUseCase", () => {
-    it("revoga o refresh token informado", async () => {
-      const tokens: RefreshToken[] = []
-      const token = seedRefreshToken(tokens, "usr_1")
-      seedRefreshToken(tokens, "usr_1")
+    it("encerra a sessão dona do refresh token", async () => {
+      const sessions = new Map<string, Session>()
+      const { refreshToken } = seedSession(sessions, "usr_1")
+      seedSession(sessions, "usr_2")
 
-      await new SignOutUseCase(makeRefreshTokenRepository(tokens)).execute(new RefreshTokenDTO({ refreshToken: token }))
+      await new SignOutUseCase(makeSessionRepository(sessions)).execute(new RefreshTokenDTO({ refreshToken }))
 
-      assert.equal(tokens[0]?.isRevoked, true)
-      assert.equal(tokens[1]?.isRevoked, false)
+      assert.deepEqual([...sessions.keys()], ["usr_2"])
     })
 
-    it("é idempotente para token desconhecido ou já revogado", async () => {
-      const tokens: RefreshToken[] = []
-      const token = seedRefreshToken(tokens, "usr_1", { revokedAt: new Date() })
-      const useCase = new SignOutUseCase(makeRefreshTokenRepository(tokens))
+    it("é idempotente para refresh token desconhecido", async () => {
+      const sessions = new Map<string, Session>()
+      seedSession(sessions, "usr_1")
 
-      await useCase.execute(new RefreshTokenDTO({ refreshToken: token }))
-      await useCase.execute(new RefreshTokenDTO({ refreshToken: "desconhecido" }))
+      await new SignOutUseCase(makeSessionRepository(sessions)).execute(
+        new RefreshTokenDTO({ refreshToken: "desconhecido" })
+      )
+
+      assert.equal(sessions.size, 1)
     })
   })
 
   describe("AuthenticateUseCase", () => {
-    it("devolve o usuário dono de um token válido, sem o hash da senha", async () => {
-      const user = await makeUser()
-      const useCase = new AuthenticateUseCase({ userRepository: makeRepository([user]), verifyToken: fakeVerifyToken })
+    async function setup({ active = true } = {}) {
+      const user = await makeUser({ active })
+      const sessions = new Map<string, Session>()
+      const useCase = new AuthenticateUseCase({
+        userRepository: makeRepository([user]),
+        sessionRepository: makeSessionRepository(sessions),
+        verifyToken: fakeVerifyToken
+      })
+      return { user, sessions, useCase }
+    }
 
-      const result = await useCase.execute(new AuthenticateDTO({ accessToken: `token-${user.id}` }))
+    it("devolve o usuário dono do token da sessão ativa, sem o hash da senha", async () => {
+      const { user, sessions, useCase } = await setup()
+      const { session } = seedSession(sessions, user.id)
+
+      const result = await useCase.execute(new AuthenticateDTO({ accessToken: `token:${user.id}:${session.jti}` }))
 
       assert.ok(result instanceof ReturnUserDTO)
       assert.deepEqual(result, ReturnUserDTO.fromEntity(user))
@@ -331,8 +315,8 @@ describe("user use cases", () => {
     })
 
     it("lança InvalidAccessTokenError se o token não é válido", async () => {
-      const user = await makeUser()
-      const useCase = new AuthenticateUseCase({ userRepository: makeRepository([user]), verifyToken: fakeVerifyToken })
+      const { user, sessions, useCase } = await setup()
+      seedSession(sessions, user.id)
 
       await assert.rejects(
         useCase.execute(new AuthenticateDTO({ accessToken: "qualquer-coisa" })),
@@ -340,21 +324,63 @@ describe("user use cases", () => {
       )
     })
 
-    it("lança InvalidAccessTokenError se o usuário do token não existe mais", async () => {
-      const useCase = new AuthenticateUseCase({ userRepository: makeRepository(), verifyToken: fakeVerifyToken })
+    it("lança InvalidAccessTokenError se o usuário não tem sessão ativa", async () => {
+      const { user, useCase } = await setup()
 
       await assert.rejects(
-        useCase.execute(new AuthenticateDTO({ accessToken: "token-usr_removido" })),
+        useCase.execute(new AuthenticateDTO({ accessToken: `token:${user.id}:jti_qualquer` })),
+        InvalidAccessTokenError
+      )
+    })
+
+    it("lança InvalidAccessTokenError se o jti não é o da sessão atual (token anterior)", async () => {
+      const { user, sessions, useCase } = await setup()
+      const { session } = seedSession(sessions, user.id)
+      sessions.set(user.id, session.rotate(7).session)
+
+      await assert.rejects(
+        useCase.execute(new AuthenticateDTO({ accessToken: `token:${user.id}:${session.jti}` })),
+        InvalidAccessTokenError
+      )
+    })
+
+    it("lança InvalidAccessTokenError se a sessão expirou", async () => {
+      const { user, sessions, useCase } = await setup()
+      const { session } = seedSession(sessions, user.id, { expiresAt: new Date(Date.now() - 1000) })
+
+      await assert.rejects(
+        useCase.execute(new AuthenticateDTO({ accessToken: `token:${user.id}:${session.jti}` })),
+        InvalidAccessTokenError
+      )
+    })
+
+    it("lança InvalidAccessTokenError se o jti pertence à sessão de outro usuário", async () => {
+      const { user, sessions, useCase } = await setup()
+      seedSession(sessions, user.id)
+      const { session: other } = seedSession(sessions, "usr_outro")
+
+      await assert.rejects(
+        useCase.execute(new AuthenticateDTO({ accessToken: `token:${user.id}:${other.jti}` })),
+        InvalidAccessTokenError
+      )
+    })
+
+    it("lança InvalidAccessTokenError se o usuário do token não existe mais", async () => {
+      const { sessions, useCase } = await setup()
+      const { session } = seedSession(sessions, "usr_removido")
+
+      await assert.rejects(
+        useCase.execute(new AuthenticateDTO({ accessToken: `token:usr_removido:${session.jti}` })),
         InvalidAccessTokenError
       )
     })
 
     it("lança InvalidAccessTokenError se o usuário do token está inativo", async () => {
-      const user = new User({ ...(await makeUser()), active: false })
-      const useCase = new AuthenticateUseCase({ userRepository: makeRepository([user]), verifyToken: fakeVerifyToken })
+      const { user, sessions, useCase } = await setup({ active: false })
+      const { session } = seedSession(sessions, user.id)
 
       await assert.rejects(
-        useCase.execute(new AuthenticateDTO({ accessToken: `token-${user.id}` })),
+        useCase.execute(new AuthenticateDTO({ accessToken: `token:${user.id}:${session.jti}` })),
         InvalidAccessTokenError
       )
     })

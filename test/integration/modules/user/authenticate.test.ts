@@ -4,10 +4,12 @@ import { after, before, beforeEach, describe, it } from "node:test"
 import jwt from "jsonwebtoken"
 
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
-import { bearer, createAuthenticatedUser } from "../../../helpers/auth.ts"
+import { bearer, createAuthenticatedUser, startSession } from "../../../helpers/auth.ts"
 import { closeDatabase, resetDatabase } from "../../../helpers/database.ts"
 import { env } from "#/env.ts"
 import { generateJwt } from "#/modules/user/infrastructure/auth/token-generator.jwt.ts"
+import { sessions } from "#/modules/user/infrastructure/storage/tables.ts"
+import { db } from "#/shared/database/client.ts"
 
 const unauthorized = { error: "UNAUTHORIZED", message: "Acesso não autorizado.", statusCode: 401 }
 
@@ -88,7 +90,30 @@ describe("autenticação das rotas privadas (integração)", () => {
         return jwt.sign({ exp: Math.floor(Date.now() / 1000) - 60 }, env.JWT_SECRET, { subject: user.id })
       }
     ],
-    ["de um usuário que não existe", async () => generateJwt({ userId: "usr_inexistente" })],
+    ["de um usuário que não existe", async () => generateJwt({ userId: "usr_inexistente", jti: "jti_qualquer" })],
+    [
+      "sem sessão ativa",
+      async () => {
+        const { user } = await createAuthenticatedUser()
+        await db.delete(sessions)
+        return generateJwt({ userId: user.id, jti: "jti_qualquer" })
+      }
+    ],
+    [
+      "com o jti de uma sessão anterior",
+      async () => {
+        const { user, accessToken } = await createAuthenticatedUser()
+        await startSession(user.id)
+        return accessToken
+      }
+    ],
+    [
+      "sem o claim jti",
+      async () => {
+        const { user } = await createAuthenticatedUser()
+        return jwt.sign({}, env.JWT_SECRET, { subject: user.id })
+      }
+    ],
     ["de um usuário inativo", async () => (await createAuthenticatedUser({ active: false })).accessToken]
   ] as const) {
     it(`retorna 401 para um token ${description}`, async () => {

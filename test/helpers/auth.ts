@@ -2,17 +2,28 @@ import type { InjectOptions, LightMyRequestResponse } from "fastify"
 
 import type { TestApp } from "./app.ts"
 import { insertUser } from "./database.ts"
+import { Session } from "#/modules/user/domain/session.ts"
 import { generateJwt } from "#/modules/user/infrastructure/auth/token-generator.jwt.ts"
+import { DrizzleSessionRepository } from "#/modules/user/infrastructure/storage/session.repository.drizzle.ts"
+import { db } from "#/shared/database/client.ts"
 
 /** Header `Authorization` com o token de acesso informado. */
 export function bearer(accessToken: string) {
   return { authorization: `Bearer ${accessToken}` }
 }
 
-/** Insere um usuário e emite um token de acesso válido para ele, como o sign-in faria. */
+/** Abre uma sessão para o usuário e emite os tokens dela, como o sign-in faria. */
+export async function startSession(userId: string) {
+  const { session, refreshToken } = Session.start({ userId, expiresInDays: 7 })
+  await new DrizzleSessionRepository(db).save(session)
+  return { session, refreshToken, accessToken: generateJwt({ userId, jti: session.jti }) }
+}
+
+/** Insere um usuário com uma sessão ativa e devolve o token de acesso dela. */
 export async function createAuthenticatedUser(values: Parameters<typeof insertUser>[0] = {}) {
   const user = await insertUser(values)
-  return { user, accessToken: generateJwt({ userId: user.id }) }
+  const { accessToken } = await startSession(user.id)
+  return { user, accessToken }
 }
 
 export type AuthenticatedInject = (options: InjectOptions) => Promise<LightMyRequestResponse>

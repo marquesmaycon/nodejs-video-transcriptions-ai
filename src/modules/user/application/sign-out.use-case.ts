@@ -1,21 +1,20 @@
 import type { RefreshTokenDTO } from "#/modules/user/application/dto/refresh-token.dto.ts"
-import { RefreshToken } from "#/modules/user/domain/refresh-token.ts"
-import type { RefreshTokenRepository } from "#/modules/user/infrastructure/storage/refresh-token.repository.ts"
+import { Session } from "#/modules/user/domain/session.ts"
+import type { SessionRepository } from "#/modules/user/infrastructure/storage/session.repository.ts"
 import type { UseCase } from "#/shared/application/use-case.ts"
 
 /**
- * Encerra a sessão revogando o refresh token. É idempotente: token desconhecido ou já revogado
- * não gera erro. O token de acesso já emitido continua válido até expirar (por isso ele é curto).
+ * Encerra a sessão dona do refresh token: ele e o token de acesso atual deixam de valer na hora.
+ * É idempotente: refresh token desconhecido ou de uma sessão já encerrada não gera erro.
  */
 export class SignOutUseCase implements UseCase<RefreshTokenDTO, void> {
-  private readonly refreshTokenRepository: RefreshTokenRepository
+  private readonly sessionRepository: SessionRepository
 
-  constructor(refreshTokenRepository: RefreshTokenRepository) {
-    this.refreshTokenRepository = refreshTokenRepository
+  constructor(sessionRepository: SessionRepository) {
+    this.sessionRepository = sessionRepository
   }
 
   async execute({ refreshToken }: RefreshTokenDTO): Promise<void> {
-    const stored = await this.refreshTokenRepository.findByHash(RefreshToken.hash(refreshToken))
-    if (stored) await this.refreshTokenRepository.revoke(stored.id)
+    await this.sessionRepository.deleteByRefreshTokenHash(Session.hashRefreshToken(refreshToken))
   }
 }

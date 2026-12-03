@@ -14,14 +14,17 @@ export class InvalidCredentialsError extends ApplicationException {
   }
 }
 
-/** Token ausente, inválido ou expirado, ou de um usuário que não existe mais ou está inativo. */
+/**
+ * Token ausente, inválido ou expirado, que não é o da sessão ativa (sessão encerrada, renovada ou
+ * substituída por outro sign-in), ou de um usuário que não existe mais ou está inativo.
+ */
 export class InvalidAccessTokenError extends ApplicationException {
   constructor() {
     super("Token de acesso inválido ou expirado.")
   }
 }
 
-/** Refresh token inexistente, expirado, revogado (inclusive por reuso) ou de um usuário inexistente ou inativo. */
+/** Refresh token que não é o da sessão ativa (desconhecido, já usado ou de sessão encerrada), expirado, ou de um usuário inexistente ou inativo. */
 export class InvalidRefreshTokenError extends ApplicationException {
   constructor() {
     super("Refresh token inválido ou expirado.")

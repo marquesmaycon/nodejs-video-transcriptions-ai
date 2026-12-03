@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import { AuthenticateDTO } from "#/modules/user/application/dto/authenticate.dto.ts"
-import { IssueTokensDTO } from "#/modules/user/application/dto/issue-tokens.dto.ts"
 import { RefreshTokenDTO } from "#/modules/user/application/dto/refresh-token.dto.ts"
 import { ReturnTokenDTO } from "#/modules/user/application/dto/return-token.dto.ts"
 import { ReturnUserDTO } from "#/modules/user/application/dto/return-user.dto.ts"
@@ -29,11 +28,6 @@ describe("user DTOs", () => {
   it("ReturnTokenDTO guarda o token de acesso e o refresh token", () => {
     const input = { accessToken: "jwt", refreshToken: "opaco" }
     assert.deepEqual({ ...new ReturnTokenDTO(input) }, input)
-  })
-
-  it("IssueTokensDTO guarda o id do usuário", () => {
-    const input = { userId: "usr_1" }
-    assert.deepEqual({ ...new IssueTokensDTO(input) }, input)
   })
 
   it("RefreshTokenDTO guarda o refresh token", () => {

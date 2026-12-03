@@ -13,7 +13,7 @@ const envSchema = z.object({
   // Validade do JWT no formato aceito pelo jsonwebtoken (ex.: "15m", "1h", "1d").
   // Curta de propósito: a sessão é renovada pelo refresh token, sem reenviar as credenciais
   JWT_EXPIRES_IN: z.string().min(1).default("15m"),
-  // Validade do refresh token, em dias: tempo máximo de inatividade antes de exigir novo sign-in
+  // Validade da sessão (refresh token), em dias: tempo máximo sem renovação antes de exigir novo sign-in
   REFRESH_TOKEN_EXPIRES_IN_DAYS: z.coerce.number().int().positive().default(7)
 })
 

@@ -23,17 +23,16 @@ import { DeleteVideoTranscriptionHandler } from "#/modules/transcriptions/interf
 import { GetVideoTranscriptionHandler } from "#/modules/transcriptions/interfaces/http/handlers/get-video-transcription.handler.ts"
 import { videoTranscriptionRoutes } from "#/modules/transcriptions/interfaces/http/routes.ts"
 import { AuthenticateUseCase } from "#/modules/user/application/authenticate.use-case.ts"
-import { IssueTokensUseCase } from "#/modules/user/application/issue-tokens.use-case.ts"
 import { RefreshSessionUseCase } from "#/modules/user/application/refresh-session.use-case.ts"
 import { SignInUseCase } from "#/modules/user/application/sign-in.use-case.ts"
 import { SignOutUseCase } from "#/modules/user/application/sign-out.use-case.ts"
 import { SignUpUseCase } from "#/modules/user/application/sign-up.use-case.ts"
 import { generateJwt } from "#/modules/user/infrastructure/auth/token-generator.jwt.ts"
 import { verifyJwt } from "#/modules/user/infrastructure/auth/token-verifier.jwt.ts"
-import { DrizzleRefreshTokenRepository } from "#/modules/user/infrastructure/storage/refresh-token.repository.drizzle.ts"
-import type { RefreshTokenRepository } from "#/modules/user/infrastructure/storage/refresh-token.repository.ts"
 import { DrizzleUserRepository } from "#/modules/user/infrastructure/storage/repository.drizzle.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
+import { DrizzleSessionRepository } from "#/modules/user/infrastructure/storage/session.repository.drizzle.ts"
+import type { SessionRepository } from "#/modules/user/infrastructure/storage/session.repository.ts"
 import { RefreshSessionHandler } from "#/modules/user/interfaces/http/handlers/refresh-session.handler.ts"
 import { SignInHandler } from "#/modules/user/interfaces/http/handlers/sign-in.handler.ts"
 import { SignOutHandler } from "#/modules/user/interfaces/http/handlers/sign-out.handler.ts"
@@ -59,7 +58,7 @@ export type AppRepositories = {
   transcriptionRepository: TranscriptionRepository
   chapterRepository: ChapterRepository
   userRepository: UserRepository
-  refreshTokenRepository: RefreshTokenRepository
+  sessionRepository: SessionRepository
 }
 
 /** Composition root: único ponto que conhece as implementações concretas dos repositórios. */
@@ -69,7 +68,7 @@ function createDefaultRepositories(): AppRepositories {
     transcriptionRepository: new DrizzleTranscriptionRepository(db),
     chapterRepository: new DrizzleChapterRepository(db),
     userRepository: new DrizzleUserRepository(db),
-    refreshTokenRepository: new DrizzleRefreshTokenRepository(db)
+    sessionRepository: new DrizzleSessionRepository(db)
   }
 }
 
@@ -82,25 +81,26 @@ function createHandlers({
   transcriptionRepository,
   chapterRepository,
   userRepository,
-  refreshTokenRepository
+  sessionRepository
 }: AppRepositories) {
   const getVideoById = new GetVideoByIdUseCase(videoRepository)
-  const issueTokens = new IssueTokensUseCase({
-    refreshTokenRepository,
+  const sessionDeps = {
+    userRepository,
+    sessionRepository,
     generateToken: generateJwt,
-    refreshTokenExpiresInDays: env.REFRESH_TOKEN_EXPIRES_IN_DAYS
-  })
+    sessionExpiresInDays: env.REFRESH_TOKEN_EXPIRES_IN_DAYS
+  }
 
   return {
     auth: {
       signUp: new SignUpHandler(new SignUpUseCase(userRepository)),
-      signIn: new SignInHandler(new SignInUseCase({ userRepository, issueTokens })),
-      refreshSession: new RefreshSessionHandler(
-        new RefreshSessionUseCase({ userRepository, refreshTokenRepository, issueTokens })
-      ),
-      signOut: new SignOutHandler(new SignOutUseCase(refreshTokenRepository))
+      signIn: new SignInHandler(new SignInUseCase(sessionDeps)),
+      refreshSession: new RefreshSessionHandler(new RefreshSessionUseCase(sessionDeps)),
+      signOut: new SignOutHandler(new SignOutUseCase(sessionRepository))
     },
-    authenticate: new AuthenticateHook(new AuthenticateUseCase({ userRepository, verifyToken: verifyJwt })),
+    authenticate: new AuthenticateHook(
+      new AuthenticateUseCase({ userRepository, sessionRepository, verifyToken: verifyJwt })
+    ),
     videos: {
       listVideos: new ListVideosHandler(new ListVideosUseCase(videoRepository)),
       getVideoById: new GetVideoByIdHandler(getVideoById),

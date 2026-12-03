@@ -29,7 +29,7 @@ export const signInSchema = {
   operationId: "signIn",
   summary: "Autentica uma conta",
   description:
-    "Verifica o e-mail e a senha informados contra a conta cadastrada e abre uma sessão: retorna um token de acesso (JWT) e um refresh token.",
+    "Verifica o e-mail e a senha informados contra a conta cadastrada e abre uma sessão: retorna um token de acesso (JWT) e um refresh token. Cada conta tem uma única sessão ativa: um novo sign-in encerra a anterior, invalidando os tokens já emitidos.",
   body: signInBodySchema,
   response: {
     200: tokensResponseSchema.describe("Credenciais válidas; retorna os tokens da sessão."),
@@ -44,12 +44,12 @@ export const refreshSessionSchema = {
   operationId: "refreshSession",
   summary: "Renova a sessão",
   description:
-    "Troca um refresh token válido por um novo par de tokens, sem reenviar as credenciais. O refresh token é de uso único: o enviado é revogado. Reenviar um refresh token já usado encerra todas as sessões da conta.",
+    "Troca o refresh token da sessão por um novo par de tokens, sem reenviar as credenciais. Rotação: o refresh token enviado e o token de acesso anterior deixam de valer.",
   body: refreshTokenBodySchema,
   response: {
     200: tokensResponseSchema.describe("Sessão renovada; retorna os novos tokens."),
     400: badRequestResponseSchema.describe("Dados da requisição inválidos."),
-    401: errorResponseSchema.describe("Refresh token inválido, expirado ou revogado."),
+    401: errorResponseSchema.describe("Refresh token inválido, expirado ou já usado."),
     500: errorResponseSchema.describe("Erro interno do servidor.")
   }
 } satisfies FastifySchema
@@ -59,7 +59,7 @@ export const signOutSchema = {
   operationId: "signOut",
   summary: "Encerra a sessão",
   description:
-    "Revoga o refresh token informado. É idempotente: um token desconhecido ou já revogado também retorna 204. O token de acesso já emitido vale até expirar.",
+    "Encerra a sessão dona do refresh token informado: ele e o token de acesso atual deixam de valer. É idempotente: um token desconhecido ou de sessão já encerrada também retorna 204.",
   body: refreshTokenBodySchema,
   response: {
     204: z.null().describe("Sessão encerrada."),
