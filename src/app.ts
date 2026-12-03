@@ -38,6 +38,7 @@ import { SignInHandler } from "#/modules/user/interfaces/http/handlers/sign-in.h
 import { SignOutHandler } from "#/modules/user/interfaces/http/handlers/sign-out.handler.ts"
 import { SignUpHandler } from "#/modules/user/interfaces/http/handlers/sign-up.handler.ts"
 import { AuthenticateHook } from "#/modules/user/interfaces/http/hooks/authenticate.hook.ts"
+import { authorizeHook, requiredPermission } from "#/modules/user/interfaces/http/hooks/authorize.hook.ts"
 import { authRoutes } from "#/modules/user/interfaces/http/routes.ts"
 import { CreateVideoUseCase } from "#/modules/videos/application/create-video.use-case.ts"
 import { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
@@ -50,6 +51,7 @@ import { ListVideosHandler } from "#/modules/videos/interfaces/http/handlers/lis
 import { videoRoutes } from "#/modules/videos/interfaces/http/routes.ts"
 import { db } from "#/shared/database/client.ts"
 import { errorHandler } from "#/shared/errors/error-handler.ts"
+import { forbiddenErrorResponses } from "#/shared/http/error.schema.ts"
 import { BEARER_SECURITY, registerSwagger } from "#/shared/http/swagger.ts"
 
 /** Repositórios consumidos pelas rotas, sempre pelas interfaces. */
@@ -160,12 +162,20 @@ export async function buildApp(options: FastifyServerOptions = {}, repositories:
       // Rotas públicas: registradas fora do escopo que aplica o `AuthenticateHook`
       await api.register(authRoutes, { prefix: "/v2", handlers: handlers.auth })
 
-      // Escopo encapsulado: a autenticação vale só para estas rotas, não para as públicas nem para a documentação
+      // Escopo encapsulado: autenticação e autorização valem só para estas rotas, não para as públicas nem para a documentação
       await api.register(async (privateApi) => {
+        // Ordem importa: o `authorizeHook` lê o `request.user` preenchido pelo `AuthenticateHook`
         privateApi.addHook("onRequest", handlers.authenticate.handle)
-        // Marca as rotas privadas como protegidas por Bearer no documento OpenAPI
+        privateApi.addHook("onRequest", authorizeHook)
+        // Marca as rotas privadas como protegidas por Bearer no documento OpenAPI e documenta o 403 das que exigem `write`
         privateApi.addHook("onRoute", (route) => {
-          route.schema = { ...route.schema, security: BEARER_SECURITY }
+          const requiresWrite = [route.method].flat().some((method) => requiredPermission(method) === "write")
+          const response = route.schema?.response as Record<string, unknown> | undefined
+          route.schema = {
+            ...route.schema,
+            security: BEARER_SECURITY,
+            ...(requiresWrite && { response: { ...response, ...forbiddenErrorResponses } })
+          }
         })
         await privateApi.register(videoRoutes, { prefix: "/v2", handlers: handlers.videos })
         await privateApi.register(videoTranscriptionRoutes, { prefix: "/v2", handlers: handlers.transcriptions })

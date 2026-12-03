@@ -41,6 +41,11 @@ export const commonErrorResponses = {
   500: errorResponseSchema.describe("Erro interno do servidor.")
 }
 
+/** Resposta das rotas que exigem uma permissão que o papel do usuário pode não ter (RBAC). */
+export const forbiddenErrorResponses = {
+  403: errorResponseSchema.describe("O papel do usuário não permite a operação (exige `ADMIN`).")
+}
+
 /** `commonErrorResponses` mais o 400, para rotas que recebem params ou body. */
 export const inputErrorResponses = {
   ...commonErrorResponses,
