@@ -5,6 +5,8 @@
     "dev": "node --conditions=development --watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "dev:worker": "node --conditions=development --watch src/worker.ts",
+    "start:worker": "node dist/worker.js",
     "prepare": "husky",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test",
     "lint": "biome check .",
