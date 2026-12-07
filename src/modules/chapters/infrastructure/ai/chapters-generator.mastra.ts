@@ -8,7 +8,7 @@ import { takeStepError } from "#/shared/ai/step-errors.ts"
  * persistência), repassando os repositórios aos steps pelo `RequestContext`. Em caso de falha, relança o erro
  * original do step para que o error handler o mapeie (502 da IA, 409 de constraint etc.).
  */
-export const runVideoChaptersWorkflow: ChaptersGenerator = async (video, dependencies) => {
+export const generateVideoChapters: ChaptersGenerator = async (video, dependencies) => {
   const run = await mastra.getWorkflow("videoChaptersWorkflow").createRun()
   const result = await run.start({
     inputData: { videoId: video.id, videoUrl: video.url },

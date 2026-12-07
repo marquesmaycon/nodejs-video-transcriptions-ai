@@ -5,7 +5,7 @@ import { env } from "#/env.ts"
 import { CreateVideoChaptersUseCase } from "#/modules/chapters/application/create-video-chapters.use-case.ts"
 import { DeleteVideoChaptersUseCase } from "#/modules/chapters/application/delete-video-chapters.use-case.ts"
 import { ListVideoChaptersUseCase } from "#/modules/chapters/application/list-video-chapters.use-case.ts"
-import { runVideoChaptersWorkflow } from "#/modules/chapters/infrastructure/ai/workflow-runner.ts"
+import { generateVideoChapters } from "#/modules/chapters/infrastructure/ai/chapters-generator.mastra.ts"
 import { DrizzleChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.drizzle.ts"
 import type { ChapterRepository } from "#/modules/chapters/infrastructure/storage/repository.ts"
 import { CreateVideoChaptersHandler } from "#/modules/chapters/interfaces/http/handlers/create-video-chapters.handler.ts"
@@ -138,7 +138,7 @@ function createHandlers({
           getVideoById,
           transcriptionRepository,
           chapterRepository,
-          generateVideoChapters: runVideoChaptersWorkflow
+          generateVideoChapters
         })
       ),
       deleteVideoChapters: new DeleteVideoChaptersHandler(

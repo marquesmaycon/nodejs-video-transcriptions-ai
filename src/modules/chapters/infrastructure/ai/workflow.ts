@@ -74,7 +74,7 @@ const saveChaptersStep = createStep({
 /**
  * Transcrição (com tempos) → capítulos → persistência, em cadeia.
  * Importe sempre via `mastra.getWorkflow("videoChaptersWorkflow")`, nunca este arquivo direto:
- * os adapters de IA e o `workflow-runner.ts` importam o `mastra`, e importar o workflow primeiro criaria um ciclo de inicialização.
+ * os adapters de IA e o `chapters-generator.mastra.ts` importam o `mastra`, e importar o workflow primeiro criaria um ciclo de inicialização.
  */
 export const videoChaptersWorkflow = createWorkflow({
   id: "video-chapters",
