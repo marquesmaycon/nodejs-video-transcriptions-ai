@@ -5,6 +5,8 @@ import { z } from "zod"
 const envSchema = z.object({
   PORT: z.coerce.number().default(3000),
   DATABASE_URL: z.url(),
+  // Redis que guarda as sessões ativas (allowlist de tokens)
+  REDIS_URL: z.url().default("redis://localhost:6379"),
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
   // Modelo do Gemini usado pelo agente de transcrição (precisa aceitar vídeo como entrada)
   GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),

@@ -2,6 +2,7 @@ import bcrypt from "bcrypt"
 import { sql } from "drizzle-orm"
 
 import { assertTestDatabase } from "./assert-test-database.ts"
+import { closeCache, resetCache } from "./cache.ts"
 import { sampleSegments } from "./fixtures.ts"
 import { type NewChapterRow, videoChapters } from "#/modules/chapters/infrastructure/storage/tables.ts"
 import {
@@ -16,6 +17,8 @@ export async function resetDatabase() {
   assertTestDatabase(process.env.DATABASE_URL)
   // `users` não tem FK com `videos`, então o CASCADE não a alcança: precisa ser listada
   await db.execute(sql`TRUNCATE TABLE ${videos}, ${users} CASCADE`)
+  // As sessões ficam no Redis, fora do alcance do TRUNCATE
+  await resetCache()
 }
 
 export async function insertVideo(values: Partial<NewVideoRow> = {}) {
@@ -72,4 +75,5 @@ export async function insertUser({
 
 export async function closeDatabase() {
   await db.$client.end()
+  await closeCache()
 }

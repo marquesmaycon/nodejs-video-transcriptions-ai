@@ -7,10 +7,11 @@ import jwt, { type JwtPayload } from "jsonwebtoken"
 
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
 import { bearer } from "../../../helpers/auth.ts"
+import { listSessions, setSessionExpiresAt } from "../../../helpers/cache.ts"
 import { closeDatabase, insertUser, resetDatabase } from "../../../helpers/database.ts"
 import { env } from "#/env.ts"
 import { Session } from "#/modules/user/domain/session.ts"
-import { sessions, users } from "#/modules/user/infrastructure/storage/tables.ts"
+import { users } from "#/modules/user/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
 
 const invalidRefreshToken = {
@@ -133,12 +134,12 @@ describe("rotas de autenticação (integração)", () => {
 
       const { access_token, refresh_token } = (await signIn()).json()
 
-      const rows = await db.select().from(sessions)
+      const rows = await listSessions()
       assert.equal(rows.length, 1)
-      assert.equal(rows[0]?.user_id, user?.id)
+      assert.equal(rows[0]?.userId, user?.id)
       assert.equal(rows[0]?.jti, jwt.decode(access_token, { json: true })?.jti)
-      assert.equal(rows[0]?.refresh_token_hash, Session.hashRefreshToken(refresh_token))
-      assert.ok((rows[0]?.expires_at.getTime() ?? 0) > Date.now())
+      assert.equal(rows[0]?.refreshTokenHash, Session.hashRefreshToken(refresh_token))
+      assert.ok((rows[0]?.expiresAt.getTime() ?? 0) > Date.now())
     })
 
     it("autentica uma conta criada pelo sign-up", async () => {
@@ -213,11 +214,11 @@ describe("rotas de autenticação (integração)", () => {
       const first = (await signIn()).json()
       const { access_token, refresh_token } = (await refresh(first.refresh_token)).json()
 
-      const rows = await db.select().from(sessions)
+      const rows = await listSessions()
       assert.equal(rows.length, 1)
-      assert.equal(rows[0]?.user_id, user?.id)
+      assert.equal(rows[0]?.userId, user?.id)
       assert.equal(rows[0]?.jti, jwt.decode(access_token, { json: true })?.jti)
-      assert.equal(rows[0]?.refresh_token_hash, Session.hashRefreshToken(refresh_token))
+      assert.equal(rows[0]?.refreshTokenHash, Session.hashRefreshToken(refresh_token))
     })
 
     it("aceita só uma de duas renovações concorrentes com o mesmo token", async () => {
@@ -232,9 +233,9 @@ describe("rotas de autenticação (integração)", () => {
     })
 
     it("retorna 401 para uma sessão expirada", async () => {
-      await insertUser()
+      const user = await insertUser()
       const { refresh_token } = (await signIn()).json()
-      await db.update(sessions).set({ expires_at: new Date(Date.now() - 1000) })
+      await setSessionExpiresAt(user.id, new Date(Date.now() - 1000))
 
       const response = await refresh(refresh_token)
 
@@ -276,7 +277,7 @@ describe("rotas de autenticação (integração)", () => {
       assert.equal(await getVideosStatus(previous.access_token), 401)
       assert.equal((await refresh(previous.refresh_token)).statusCode, 401)
       assert.equal(await getVideosStatus(current.access_token), 200)
-      assert.equal((await db.select().from(sessions)).length, 1)
+      assert.equal((await listSessions()).length, 1)
     })
 
     it("não afeta a sessão de outros usuários", async () => {
@@ -301,7 +302,7 @@ describe("rotas de autenticação (integração)", () => {
       assert.equal(response.body, "")
       assert.equal(await getVideosStatus(access_token), 401)
       assert.equal((await refresh(refresh_token)).statusCode, 401)
-      assert.equal((await db.select().from(sessions)).length, 0)
+      assert.equal((await listSessions()).length, 0)
     })
 
     it("é idempotente: retorna 204 para token desconhecido ou de sessão já encerrada", async () => {
@@ -331,12 +332,14 @@ describe("rotas de autenticação (integração)", () => {
     })
   })
 
-  it("remove a sessão junto com o usuário", async () => {
+  // Sem FK entre o Redis e o Postgres, a sessão de um usuário removido fica até expirar, mas não vale mais nada
+  it("nega o acesso e a renovação depois que o usuário é removido", async () => {
     await insertUser()
-    await signIn()
+    const { access_token, refresh_token } = (await signIn()).json()
 
     await db.delete(users)
 
-    assert.equal((await db.select().from(sessions)).length, 0)
+    assert.equal(await getVideosStatus(access_token), 401)
+    assert.equal((await refresh(refresh_token)).statusCode, 401)
   })
 })

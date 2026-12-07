@@ -5,11 +5,10 @@ import jwt from "jsonwebtoken"
 
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
 import { bearer, createAuthenticatedUser, startSession } from "../../../helpers/auth.ts"
+import { resetCache } from "../../../helpers/cache.ts"
 import { closeDatabase, resetDatabase } from "../../../helpers/database.ts"
 import { env } from "#/env.ts"
 import { generateJwt } from "#/modules/user/infrastructure/auth/token-generator.jwt.ts"
-import { sessions } from "#/modules/user/infrastructure/storage/tables.ts"
-import { db } from "#/shared/database/client.ts"
 
 const unauthorized = { error: "UNAUTHORIZED", message: "Acesso não autorizado.", statusCode: 401 }
 
@@ -95,7 +94,7 @@ describe("autenticação das rotas privadas (integração)", () => {
       "sem sessão ativa",
       async () => {
         const { user } = await createAuthenticatedUser()
-        await db.delete(sessions)
+        await resetCache()
         return generateJwt({ userId: user.id, jti: "jti_qualquer" })
       }
     ],

@@ -31,7 +31,7 @@ import { generateJwt } from "#/modules/user/infrastructure/auth/token-generator.
 import { verifyJwt } from "#/modules/user/infrastructure/auth/token-verifier.jwt.ts"
 import { DrizzleUserRepository } from "#/modules/user/infrastructure/storage/repository.drizzle.ts"
 import type { UserRepository } from "#/modules/user/infrastructure/storage/repository.ts"
-import { DrizzleSessionRepository } from "#/modules/user/infrastructure/storage/session.repository.drizzle.ts"
+import { RedisSessionRepository } from "#/modules/user/infrastructure/storage/session.repository.redis.ts"
 import type { SessionRepository } from "#/modules/user/infrastructure/storage/session.repository.ts"
 import { RefreshSessionHandler } from "#/modules/user/interfaces/http/handlers/refresh-session.handler.ts"
 import { SignInHandler } from "#/modules/user/interfaces/http/handlers/sign-in.handler.ts"
@@ -49,6 +49,7 @@ import { CreateVideoHandler } from "#/modules/videos/interfaces/http/handlers/cr
 import { GetVideoByIdHandler } from "#/modules/videos/interfaces/http/handlers/get-video-by-id.handler.ts"
 import { ListVideosHandler } from "#/modules/videos/interfaces/http/handlers/list-videos.handler.ts"
 import { videoRoutes } from "#/modules/videos/interfaces/http/routes.ts"
+import { redis } from "#/shared/cache/client.ts"
 import { db } from "#/shared/database/client.ts"
 import { errorHandler } from "#/shared/errors/error-handler.ts"
 import { forbiddenErrorResponses } from "#/shared/http/error.schema.ts"
@@ -70,7 +71,7 @@ function createDefaultRepositories(): AppRepositories {
     transcriptionRepository: new DrizzleTranscriptionRepository(db),
     chapterRepository: new DrizzleChapterRepository(db),
     userRepository: new DrizzleUserRepository(db),
-    sessionRepository: new DrizzleSessionRepository(db)
+    sessionRepository: new RedisSessionRepository(redis)
   }
 }
 

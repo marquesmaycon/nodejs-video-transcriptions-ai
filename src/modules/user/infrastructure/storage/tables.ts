@@ -1,4 +1,4 @@
-import { boolean, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { boolean, pgEnum, pgTable, text } from "drizzle-orm/pg-core"
 
 // Imports relativos (e não `#/`): o drizzle-kit carrega este arquivo sem a condição `development`,
 // então o alias resolveria para `dist/`. Vale para todos os arquivos de tabelas e para `columns.ts`.
@@ -20,21 +20,5 @@ export const users = pgTable("users", {
   ...timestamps()
 })
 
-// Guarda só as sessões ativas (allowlist): encerrar ou substituir uma sessão apaga ou sobrescreve a linha
-export const sessions = pgTable("sessions", {
-  // PK no usuário: no máximo uma sessão ativa por usuário
-  user_id: text()
-    .primaryKey()
-    .references(() => users.id, { onDelete: "cascade" }),
-  // Id do token de acesso atual (claim `jti` do JWT); tokens com outro `jti` são recusados
-  jti: text().notNull(),
-  // Hash SHA-256 do refresh token atual (nunca o token em texto puro)
-  refresh_token_hash: text().notNull().unique(),
-  expires_at: timestamp({ withTimezone: true }).notNull(),
-  ...timestamps()
-})
-
 export type UserRow = typeof users.$inferSelect
 export type NewUserRow = typeof users.$inferInsert
-export type SessionRow = typeof sessions.$inferSelect
-export type NewSessionRow = typeof sessions.$inferInsert
