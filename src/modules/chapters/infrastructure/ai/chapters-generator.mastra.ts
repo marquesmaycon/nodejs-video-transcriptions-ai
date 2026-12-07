@@ -1,6 +1,6 @@
+import { mastra } from "#/mastra.ts"
 import type { ChaptersGenerator } from "#/modules/chapters/application/ports/chapters-generator.ts"
 import { createChaptersWorkflowContext } from "#/modules/chapters/infrastructure/ai/workflow-context.ts"
-import { mastra } from "#/shared/ai/mastra.ts"
 import { takeStepError } from "#/shared/ai/step-errors.ts"
 
 /**

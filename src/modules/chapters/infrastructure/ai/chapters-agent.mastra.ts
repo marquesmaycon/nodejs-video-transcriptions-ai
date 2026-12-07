@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { mastra } from "#/mastra.ts"
 import {
   type GeneratedChapter,
   type RawChapter,
@@ -10,7 +11,6 @@ import { formatTimestamp } from "#/modules/chapters/domain/services/timestamp.ts
 import { ChaptersGenerationError } from "#/modules/chapters/infrastructure/ai/errors.ts"
 import type { TranscriptionSegment } from "#/modules/transcriptions/domain/transcription-segment.ts"
 import { buildPrompt } from "#/shared/ai/build-prompt.ts"
-import { mastra } from "#/shared/ai/mastra.ts"
 
 const chaptersOutputSchema = z.object({ chapters: z.array(rawChapterSchema) })
 

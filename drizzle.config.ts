@@ -4,7 +4,8 @@ import { env } from "./src/env.ts"
 
 export default defineConfig({
   dialect: "postgresql",
-  schema: "./src/shared/database/tables.ts",
+  // Cada vertical declara as próprias tabelas: o glob as junta sem um arquivo central que conheça as verticais
+  schema: "./src/modules/*/infrastructure/storage/tables.ts",
   out: "./drizzle",
   dbCredentials: {
     url: env.DATABASE_URL

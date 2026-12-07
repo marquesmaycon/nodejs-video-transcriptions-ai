@@ -1,8 +1,8 @@
 import { mock } from "node:test"
 
+import { mastra } from "#/mastra.ts"
 import type { RawChapter } from "#/modules/chapters/domain/generated-chapter.ts"
 import type { TranscriptionSegment } from "#/modules/transcriptions/domain/transcription-segment.ts"
-import { mastra } from "#/shared/ai/mastra.ts"
 
 type AgentGenerate = (...args: unknown[]) => Promise<unknown>
 type SentFilePart = { type: string; data?: URL; mediaType?: string }

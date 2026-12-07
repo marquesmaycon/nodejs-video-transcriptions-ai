@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { mastra } from "#/mastra.ts"
 import type { TranscriptionGenerator } from "#/modules/transcriptions/application/ports/transcription-generator.ts"
 import { buildTranscriptionContent } from "#/modules/transcriptions/domain/services/transcription-content.ts"
 import {
@@ -8,7 +9,6 @@ import {
 } from "#/modules/transcriptions/domain/transcription-segment.ts"
 import { TranscriptionGenerationError } from "#/modules/transcriptions/infrastructure/ai/errors.ts"
 import { buildPrompt } from "#/shared/ai/build-prompt.ts"
-import { mastra } from "#/shared/ai/mastra.ts"
 
 const transcriptionOutputSchema = z.object({ segments: z.array(transcriptionSegmentSchema) })
 

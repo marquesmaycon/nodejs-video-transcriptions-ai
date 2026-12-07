@@ -1,11 +1,11 @@
 import assert from "node:assert/strict"
 import { afterEach, describe, it, mock } from "node:test"
 
+import { mastra } from "#/mastra.ts"
 import { NO_SPEECH_CONTENT } from "#/modules/transcriptions/domain/services/transcription-content.ts"
 import type { TranscriptionSegment } from "#/modules/transcriptions/domain/transcription-segment.ts"
 import { TranscriptionGenerationError } from "#/modules/transcriptions/infrastructure/ai/errors.ts"
 import { generateTranscription } from "#/modules/transcriptions/infrastructure/ai/transcription-generator.mastra.ts"
-import { mastra } from "#/shared/ai/mastra.ts"
 
 const agent = mastra.getAgent("transcriptionAgent")
 
