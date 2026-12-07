@@ -9,7 +9,7 @@ import {
   type NewTranscriptionRow,
   videoTranscriptions
 } from "#/modules/transcriptions/infrastructure/storage/tables.ts"
-import { type NewUserRow, users } from "#/modules/user/infrastructure/storage/tables.ts"
+import { type NewUserRow, users } from "#/modules/users/infrastructure/storage/tables.ts"
 import { type NewVideoRow, videos } from "#/modules/videos/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
 

@@ -1,5 +1,5 @@
-import type { Session } from "#/modules/user/domain/session.ts"
-import { RedisSessionRepository } from "#/modules/user/infrastructure/storage/session.repository.redis.ts"
+import type { Session } from "#/modules/users/domain/session.ts"
+import { RedisSessionRepository } from "#/modules/users/infrastructure/storage/session.repository.redis.ts"
 import { redis } from "#/shared/cache/client.ts"
 
 export const sessionRepository = new RedisSessionRepository(redis)

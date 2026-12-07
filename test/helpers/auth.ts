@@ -3,9 +3,9 @@ import type { InjectOptions, LightMyRequestResponse } from "fastify"
 import type { TestApp } from "./app.ts"
 import { sessionRepository } from "./cache.ts"
 import { insertUser } from "./database.ts"
-import type { UserRole } from "#/modules/user/domain/role.ts"
-import { Session } from "#/modules/user/domain/session.ts"
-import { generateJwt } from "#/modules/user/infrastructure/auth/token-generator.jwt.ts"
+import type { UserRole } from "#/modules/users/domain/role.ts"
+import { Session } from "#/modules/users/domain/session.ts"
+import { generateJwt } from "#/modules/users/infrastructure/auth/token-generator.jwt.ts"
 
 /** Header `Authorization` com o token de acesso informado. */
 export function bearer(accessToken: string) {
