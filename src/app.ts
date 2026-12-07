@@ -43,6 +43,8 @@ import { authRoutes } from "#/modules/user/interfaces/http/routes.ts"
 import { CreateVideoUseCase } from "#/modules/videos/application/create-video.use-case.ts"
 import { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
 import { ListVideosUseCase } from "#/modules/videos/application/list-videos.use-case.ts"
+import { RedisVideoCache } from "#/modules/videos/infrastructure/storage/cache.redis.ts"
+import type { VideoCache } from "#/modules/videos/infrastructure/storage/cache.ts"
 import { DrizzleVideoRepository } from "#/modules/videos/infrastructure/storage/repository.drizzle.ts"
 import type { VideoRepository } from "#/modules/videos/infrastructure/storage/repository.ts"
 import { CreateVideoHandler } from "#/modules/videos/interfaces/http/handlers/create-video.handler.ts"
@@ -55,9 +57,10 @@ import { errorHandler } from "#/shared/errors/error-handler.ts"
 import { forbiddenErrorResponses } from "#/shared/http/error.schema.ts"
 import { BEARER_SECURITY, registerSwagger } from "#/shared/http/swagger.ts"
 
-/** Repositórios consumidos pelas rotas, sempre pelas interfaces. */
+/** Repositórios (e caches) consumidos pelas rotas, sempre pelas interfaces. */
 export type AppRepositories = {
   videoRepository: VideoRepository
+  videoCache: VideoCache
   transcriptionRepository: TranscriptionRepository
   chapterRepository: ChapterRepository
   userRepository: UserRepository
@@ -68,6 +71,7 @@ export type AppRepositories = {
 function createDefaultRepositories(): AppRepositories {
   return {
     videoRepository: new DrizzleVideoRepository(db),
+    videoCache: new RedisVideoCache(redis),
     transcriptionRepository: new DrizzleTranscriptionRepository(db),
     chapterRepository: new DrizzleChapterRepository(db),
     userRepository: new DrizzleUserRepository(db),
@@ -81,12 +85,13 @@ function createDefaultRepositories(): AppRepositories {
  */
 function createHandlers({
   videoRepository,
+  videoCache,
   transcriptionRepository,
   chapterRepository,
   userRepository,
   sessionRepository
 }: AppRepositories) {
-  const getVideoById = new GetVideoByIdUseCase(videoRepository)
+  const getVideoById = new GetVideoByIdUseCase({ videoRepository, videoCache })
   const sessionDeps = {
     userRepository,
     sessionRepository,
