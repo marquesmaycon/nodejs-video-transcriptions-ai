@@ -2,7 +2,7 @@
 export class CreateVideoTranscriptionDTO {
   readonly videoId: string
 
-  constructor({ videoId }: { videoId: string }) {
+  constructor({ videoId }: CreateVideoTranscriptionDTO) {
     this.videoId = videoId
   }
 }

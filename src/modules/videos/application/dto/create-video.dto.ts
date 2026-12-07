@@ -2,7 +2,7 @@
 export class CreateVideoDTO {
   readonly url: string
 
-  constructor({ url }: { url: string }) {
+  constructor({ url }: CreateVideoDTO) {
     this.url = url
   }
 }

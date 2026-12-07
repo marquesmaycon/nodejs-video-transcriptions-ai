@@ -2,7 +2,7 @@
 export class DeleteVideoChaptersDTO {
   readonly videoId: string
 
-  constructor({ videoId }: { videoId: string }) {
+  constructor({ videoId }: DeleteVideoChaptersDTO) {
     this.videoId = videoId
   }
 }
