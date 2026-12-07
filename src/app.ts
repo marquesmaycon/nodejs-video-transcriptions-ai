@@ -43,6 +43,12 @@ import { authRoutes } from "#/modules/users/interfaces/http/routes.ts"
 import { CreateVideoUseCase } from "#/modules/videos/application/create-video.use-case.ts"
 import { GetVideoByIdUseCase } from "#/modules/videos/application/get-video-by-id.use-case.ts"
 import { ListVideosUseCase } from "#/modules/videos/application/list-videos.use-case.ts"
+import type { VideoProcessingScheduler } from "#/modules/videos/application/ports/video-processing-scheduler.ts"
+import {
+  createVideoProcessingQueue,
+  createVideoProcessingScheduler,
+  type VideoProcessingQueue
+} from "#/modules/videos/infrastructure/queue/video-processing.queue.ts"
 import { RedisVideoCache } from "#/modules/videos/infrastructure/storage/cache.redis.ts"
 import type { VideoCache } from "#/modules/videos/infrastructure/storage/cache.ts"
 import { DrizzleVideoRepository } from "#/modules/videos/infrastructure/storage/repository.drizzle.ts"
@@ -57,10 +63,11 @@ import { errorHandler } from "#/shared/errors/error-handler.ts"
 import { forbiddenErrorResponses } from "#/shared/http/error.schema.ts"
 import { BEARER_SECURITY, registerSwagger } from "#/shared/http/swagger.ts"
 
-/** Repositórios (e caches) consumidos pelas rotas, sempre pelas interfaces. */
+/** Repositórios (e caches e filas) consumidos pelas rotas, sempre pelas interfaces. */
 export type AppRepositories = {
   videoRepository: VideoRepository
   videoCache: VideoCache
+  scheduleVideoProcessing: VideoProcessingScheduler
   transcriptionRepository: TranscriptionRepository
   chapterRepository: ChapterRepository
   userRepository: UserRepository
@@ -68,10 +75,11 @@ export type AppRepositories = {
 }
 
 /** Composition root: único ponto que conhece as implementações concretas dos repositórios. */
-function createDefaultRepositories(): AppRepositories {
+function createDefaultRepositories(videoProcessingQueue: VideoProcessingQueue): AppRepositories {
   return {
     videoRepository: new DrizzleVideoRepository(db),
     videoCache: new RedisVideoCache(redis),
+    scheduleVideoProcessing: createVideoProcessingScheduler(videoProcessingQueue),
     transcriptionRepository: new DrizzleTranscriptionRepository(db),
     chapterRepository: new DrizzleChapterRepository(db),
     userRepository: new DrizzleUserRepository(db),
@@ -86,6 +94,7 @@ function createDefaultRepositories(): AppRepositories {
 function createHandlers({
   videoRepository,
   videoCache,
+  scheduleVideoProcessing,
   transcriptionRepository,
   chapterRepository,
   userRepository,
@@ -112,7 +121,7 @@ function createHandlers({
     videos: {
       listVideos: new ListVideosHandler(new ListVideosUseCase(videoRepository)),
       getVideoById: new GetVideoByIdHandler(getVideoById),
-      createVideo: new CreateVideoHandler(new CreateVideoUseCase(videoRepository))
+      createVideo: new CreateVideoHandler(new CreateVideoUseCase({ videoRepository, scheduleVideoProcessing }))
     },
     transcriptions: {
       getVideoTranscription: new GetVideoTranscriptionHandler(
@@ -155,7 +164,10 @@ function createHandlers({
  */
 export async function buildApp(options: FastifyServerOptions = {}, repositories: Partial<AppRepositories> = {}) {
   const app = Fastify(options).withTypeProvider<ZodTypeProvider>()
-  const handlers = createHandlers({ ...createDefaultRepositories(), ...repositories })
+  // A API só enfileira: os jobs são consumidos pelo processo do worker (`worker.ts`)
+  const videoProcessingQueue = createVideoProcessingQueue(redis)
+  app.addHook("onClose", () => videoProcessingQueue.close())
+  const handlers = createHandlers({ ...createDefaultRepositories(videoProcessingQueue), ...repositories })
 
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)

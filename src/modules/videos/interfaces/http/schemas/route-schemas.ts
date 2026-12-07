@@ -37,7 +37,7 @@ export const createVideoSchema = {
   operationId: "createVideo",
   summary: "Cadastra um vídeo",
   description:
-    "Recebe a URL de um vídeo e o persiste. A transcrição é gerada à parte, em `POST /videos/:id/transcriptions`.",
+    "Recebe a URL de um vídeo e o persiste. A transcrição e os capítulos são gerados em background logo após o cadastro: até ficarem prontos, as leituras deles respondem 404 / lista vazia.",
   body: createVideoBodySchema,
   response: {
     201: videoSchema.describe("Vídeo cadastrado."),
