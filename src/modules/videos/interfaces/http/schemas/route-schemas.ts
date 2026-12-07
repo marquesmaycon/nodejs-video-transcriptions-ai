@@ -19,9 +19,9 @@ export const listVideosSchema = {
   }
 } satisfies FastifySchema
 
-export const getVideoSchema = {
+export const getVideoByIdSchema = {
   tags: ["Videos"],
-  operationId: "getVideo",
+  operationId: "getVideoById",
   summary: "Detalha um vídeo",
   description: "Retorna os detalhes de um único vídeo a partir do seu identificador.",
   params: videoParamsSchema,

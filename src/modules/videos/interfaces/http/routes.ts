@@ -5,7 +5,7 @@ import type { GetVideoByIdHandler } from "#/modules/videos/interfaces/http/handl
 import type { ListVideosHandler } from "#/modules/videos/interfaces/http/handlers/list-videos.handler.ts"
 import {
   createVideoSchema,
-  getVideoSchema,
+  getVideoByIdSchema,
   listVideosSchema
 } from "#/modules/videos/interfaces/http/schemas/route-schemas.ts"
 
@@ -19,6 +19,6 @@ export type VideoRoutesOptions = {
 
 export const videoRoutes: FastifyPluginAsyncZod<VideoRoutesOptions> = async (app, { handlers }) => {
   app.get("/videos", { schema: listVideosSchema }, handlers.listVideos.handle)
-  app.get("/videos/:id", { schema: getVideoSchema }, handlers.getVideoById.handle)
+  app.get("/videos/:id", { schema: getVideoByIdSchema }, handlers.getVideoById.handle)
   app.post("/videos", { schema: createVideoSchema }, handlers.createVideo.handle)
 }
