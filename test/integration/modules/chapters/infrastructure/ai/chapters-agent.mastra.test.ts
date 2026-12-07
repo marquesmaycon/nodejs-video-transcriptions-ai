@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { afterEach, describe, it, mock } from "node:test"
 
-import { sampleSegments } from "../../../../../helpers/database.ts"
+import { sampleSegments } from "../../../../../helpers/fixtures.ts"
 import type { RawChapter } from "#/modules/chapters/domain/generated-chapter.ts"
 import {
   formatSegmentsForPrompt,

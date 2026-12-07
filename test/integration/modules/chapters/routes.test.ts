@@ -11,9 +11,9 @@ import {
   insertChapter,
   insertTranscription,
   insertVideo,
-  resetDatabase,
-  sampleSegments
+  resetDatabase
 } from "../../../helpers/database.ts"
+import { sampleSegments } from "../../../helpers/fixtures.ts"
 import type { RawChapter } from "#/modules/chapters/domain/generated-chapter.ts"
 import { videoChapters } from "#/modules/chapters/infrastructure/storage/tables.ts"
 import { videoTranscriptions } from "#/modules/transcriptions/infrastructure/storage/tables.ts"

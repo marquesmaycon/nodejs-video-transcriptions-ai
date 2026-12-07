@@ -2,8 +2,8 @@ import bcrypt from "bcrypt"
 import { sql } from "drizzle-orm"
 
 import { assertTestDatabase } from "./assert-test-database.ts"
+import { sampleSegments } from "./fixtures.ts"
 import { type NewChapterRow, videoChapters } from "#/modules/chapters/infrastructure/storage/tables.ts"
-import type { TranscriptionSegment } from "#/modules/transcriptions/domain/transcription-segment.ts"
 import {
   type NewTranscriptionRow,
   videoTranscriptions
@@ -11,13 +11,6 @@ import {
 import { type NewUserRow, users } from "#/modules/user/infrastructure/storage/tables.ts"
 import { type NewVideoRow, videos } from "#/modules/videos/infrastructure/storage/tables.ts"
 import { db } from "#/shared/database/client.ts"
-
-/** Segmentos simulados de uma transcrição com marcação de tempo. */
-export const sampleSegments: TranscriptionSegment[] = [
-  { start_seconds: 0, text: "Olá, bem-vindos ao curso." },
-  { start_seconds: 45, text: "Agora vamos instalar o Node.js." },
-  { start_seconds: 130, text: "Para encerrar, um resumo do que vimos." }
-]
 
 export async function resetDatabase() {
   assertTestDatabase(process.env.DATABASE_URL)
