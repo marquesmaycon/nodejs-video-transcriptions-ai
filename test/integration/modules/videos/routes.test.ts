@@ -6,7 +6,9 @@ import { eq } from "drizzle-orm"
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
 import { type AuthenticatedInject, authenticatedInject } from "../../../helpers/auth.ts"
 import { closeDatabase, insertVideo, resetDatabase } from "../../../helpers/database.ts"
+import { VIDEO_CACHE_TTL_SECONDS } from "#/modules/videos/infrastructure/storage/cache.redis.ts"
 import { videos } from "#/modules/videos/infrastructure/storage/tables.ts"
+import { redis } from "#/shared/cache/client.ts"
 import { db } from "#/shared/database/client.ts"
 
 describe("rotas de vídeos (integração)", () => {
@@ -164,6 +166,35 @@ describe("rotas de vídeos (integração)", () => {
       })
     })
 
+    it("grava o vídeo no cache com validade de 1 dia", async () => {
+      const video = await insertVideo()
+
+      await inject({ method: "GET", url: `/api/v2/videos/${video.id}` })
+
+      const cached = JSON.parse((await redis.get(`video:${video.id}`)) ?? "null")
+      assert.equal(cached?.id, video.id)
+      const ttl = await redis.ttl(`video:${video.id}`)
+      assert.ok(ttl > 0 && ttl <= VIDEO_CACHE_TTL_SECONDS, `TTL inesperado: ${ttl}`)
+    })
+
+    it("na segunda leitura responde do cache, sem consultar o banco", async () => {
+      const video = await insertVideo()
+      await inject({ method: "GET", url: `/api/v2/videos/${video.id}` })
+      // Some com o registro do banco: se a resposta ainda vier, veio do cache
+      await db.delete(videos).where(eq(videos.id, video.id))
+
+      const response = await inject({ method: "GET", url: `/api/v2/videos/${video.id}` })
+
+      assert.equal(response.statusCode, 200)
+      assert.deepEqual(response.json(), {
+        id: video.id,
+        video_url: video.video_url,
+        video_id: video.video_id,
+        created_at: video.created_at.toISOString(),
+        updated_at: video.updated_at.toISOString()
+      })
+    })
+
     it("retorna 404 quando o vídeo não existe", async () => {
       await insertVideo()
 
@@ -175,6 +206,7 @@ describe("rotas de vídeos (integração)", () => {
         message: "Vídeo não encontrado.",
         statusCode: 404
       })
+      assert.equal(await redis.exists("video:inexistente"), 0)
     })
   })
 })
