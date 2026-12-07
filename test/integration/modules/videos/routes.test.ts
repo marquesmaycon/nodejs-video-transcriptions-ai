@@ -6,6 +6,8 @@ import { eq } from "drizzle-orm"
 import { createTestApp, type TestApp } from "../../../helpers/app.ts"
 import { type AuthenticatedInject, authenticatedInject } from "../../../helpers/auth.ts"
 import { closeDatabase, insertVideo, resetDatabase } from "../../../helpers/database.ts"
+import { listWaitingVideoJobs, videoProcessingQueue } from "../../../helpers/queue.ts"
+import { waitUntil } from "../../../helpers/wait.ts"
 import { VIDEO_CACHE_TTL_SECONDS } from "#/modules/videos/infrastructure/storage/cache.redis.ts"
 import { videos } from "#/modules/videos/infrastructure/storage/tables.ts"
 import { redis } from "#/shared/cache/client.ts"
@@ -26,6 +28,7 @@ describe("rotas de vídeos (integração)", () => {
 
   after(async () => {
     await app.close()
+    await videoProcessingQueue.close()
     await closeDatabase()
   })
 
@@ -48,6 +51,22 @@ describe("rotas de vídeos (integração)", () => {
       const [row] = await db.select().from(videos).where(eq(videos.id, body.id))
       assert.equal(row?.video_url, body.video_url)
       assert.equal(row?.video_id, "dQw4w9WgXcQ")
+    })
+
+    it("enfileira o processamento (transcrição e capítulos) do vídeo cadastrado", async () => {
+      const response = await inject({
+        method: "POST",
+        url: "/api/v2/videos",
+        payload: { url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }
+      })
+
+      assert.equal(response.statusCode, 201)
+      // Fire and forget: o job pode chegar ao Redis logo depois da resposta
+      await waitUntil(async () => (await listWaitingVideoJobs()).length > 0)
+      const jobs = await listWaitingVideoJobs()
+      assert.equal(jobs.length, 1)
+      assert.equal(jobs[0]?.name, "process-video")
+      assert.deepEqual(jobs[0]?.data, { videoId: response.json().id })
     })
 
     it("extrai o video_id do caminho para URLs de outras plataformas", async () => {
@@ -79,6 +98,7 @@ describe("rotas de vídeos (integração)", () => {
         assert.equal(typeof body.details[0].code, "string")
 
         assert.equal((await db.select().from(videos)).length, 0)
+        assert.equal((await listWaitingVideoJobs()).length, 0)
       })
     }
 

@@ -49,7 +49,10 @@ describe("videos use cases", () => {
   describe("CreateVideoUseCase", () => {
     it("salva o vídeo e devolve um ReturnVideoDTO", async () => {
       const videos: Video[] = []
-      const useCase = new CreateVideoUseCase(makeRepository(videos))
+      const useCase = new CreateVideoUseCase({
+        videoRepository: makeRepository(videos),
+        scheduleVideoProcessing: () => {}
+      })
 
       const result = await useCase.execute(new CreateVideoDTO({ url: "https://example.com/videos/abc123" }))
 
@@ -59,6 +62,38 @@ describe("videos use cases", () => {
       assert.equal(result.id, videos[0]?.id)
       assert.equal(result.url, "https://example.com/videos/abc123")
       assert.equal(result.externalId, "abc123")
+    })
+
+    it("agenda o processamento do vídeo depois de salvá-lo", async () => {
+      const videos: Video[] = []
+      const scheduled: { videoId: string; saved: boolean }[] = []
+      const useCase = new CreateVideoUseCase({
+        videoRepository: makeRepository(videos),
+        scheduleVideoProcessing: (videoId) => {
+          scheduled.push({ videoId, saved: videos.some((video) => video.id === videoId) })
+        }
+      })
+
+      const result = await useCase.execute(new CreateVideoDTO({ url: "https://example.com/videos/abc123" }))
+
+      assert.deepEqual(scheduled, [{ videoId: result.id, saved: true }])
+    })
+
+    it("não agenda o processamento se o vídeo não foi salvo", async () => {
+      const scheduled: string[] = []
+      const videoRepository = makeRepository()
+      videoRepository.create = async () => {
+        throw new Error("falha no banco")
+      }
+      const useCase = new CreateVideoUseCase({
+        videoRepository,
+        scheduleVideoProcessing: (videoId) => scheduled.push(videoId)
+      })
+
+      await assert.rejects(useCase.execute(new CreateVideoDTO({ url: "https://example.com/videos/abc123" })), {
+        message: "falha no banco"
+      })
+      assert.deepEqual(scheduled, [])
     })
   })
 
