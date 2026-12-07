@@ -24,13 +24,13 @@ export class DrizzleTranscriptionRepository implements TranscriptionRepository {
     this.db = db
   }
 
-  async findByVideoId(videoId: string): Promise<Transcription | undefined> {
+  async findByVideoId(videoId: string): Promise<Transcription | null> {
     const [row] = await this.db
       .select()
       .from(videoTranscriptions)
       .where(eq(videoTranscriptions.video_id, videoId))
       .limit(1)
-    return row ? toEntity(row) : undefined
+    return row ? toEntity(row) : null
   }
 
   async create(transcription: Transcription): Promise<Transcription> {
@@ -49,7 +49,7 @@ export class DrizzleTranscriptionRepository implements TranscriptionRepository {
     return toEntity(row)
   }
 
-  async update(transcription: Transcription): Promise<Transcription | undefined> {
+  async update(transcription: Transcription): Promise<Transcription | null> {
     const [row] = await this.db
       .update(videoTranscriptions)
       .set({
@@ -59,7 +59,7 @@ export class DrizzleTranscriptionRepository implements TranscriptionRepository {
       })
       .where(eq(videoTranscriptions.id, transcription.id))
       .returning()
-    return row ? toEntity(row) : undefined
+    return row ? toEntity(row) : null
   }
 
   async deleteByVideoId(videoId: string): Promise<boolean> {

@@ -28,9 +28,9 @@ export class DrizzleVideoRepository implements VideoRepository {
     return rows.map(toEntity)
   }
 
-  async findById(id: string): Promise<Video | undefined> {
+  async findById(id: string): Promise<Video | null> {
     const [row] = await this.db.select().from(videos).where(eq(videos.id, id)).limit(1)
-    return row ? toEntity(row) : undefined
+    return row ? toEntity(row) : null
   }
 
   async create(video: Video): Promise<Video> {

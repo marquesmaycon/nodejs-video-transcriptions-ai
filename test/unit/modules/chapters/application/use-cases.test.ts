@@ -50,7 +50,7 @@ function makeChapterRepository(chapters: Chapter[] = []): ChapterRepository {
 }
 
 const transcriptionRepository: TranscriptionRepository = {
-  findByVideoId: async () => undefined,
+  findByVideoId: async () => null,
   create: async (transcription) => transcription,
   update: async (transcription) => transcription,
   deleteByVideoId: async () => false

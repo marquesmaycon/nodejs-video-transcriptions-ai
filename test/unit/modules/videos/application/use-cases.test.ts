@@ -15,7 +15,7 @@ import type { VideoRepository } from "#/modules/videos/infrastructure/storage/re
 function makeRepository(videos: Video[] = []): VideoRepository {
   return {
     list: async () => videos,
-    findById: async (id) => videos.find((video) => video.id === id),
+    findById: async (id) => videos.find((video) => video.id === id) ?? null,
     create: async (video) => {
       videos.push(video)
       return video

@@ -38,7 +38,7 @@ const video = new ReturnVideoDTO({
 
 function makeRepository(transcriptions: Transcription[] = []): TranscriptionRepository {
   return {
-    findByVideoId: async (videoId) => transcriptions.find((transcription) => transcription.videoId === videoId),
+    findByVideoId: async (videoId) => transcriptions.find((transcription) => transcription.videoId === videoId) ?? null,
     create: async (transcription) => {
       transcriptions.push(transcription)
       return transcription
