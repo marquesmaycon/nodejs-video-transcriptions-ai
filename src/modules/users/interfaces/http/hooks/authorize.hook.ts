@@ -1,3 +1,5 @@
+/// <reference path="../../../../../types/fastify.d.ts" />
+
 import type { FastifyReply, FastifyRequest } from "fastify"
 
 import { type Permission, roleHasPermission } from "#/modules/users/domain/role.ts"

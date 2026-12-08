@@ -1,3 +1,5 @@
+/// <reference path="../../../../../types/fastify.d.ts" />
+
 import type { FastifyReply, FastifyRequest } from "fastify"
 
 import type { AuthenticateUseCase } from "#/modules/users/application/authenticate.use-case.ts"
