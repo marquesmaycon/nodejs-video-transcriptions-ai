@@ -43,6 +43,9 @@ jobs:
     needs: migrate
     runs-on: ubuntu-latest
     environment: production
+    # No env do job e não do step: o `if` de um step não lê `secrets` nem o `env` do próprio step
+    env:
+      WORKER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_WORKER_DEPLOY_HOOK_URL }}
     steps:
       # API e worker usam a mesma imagem (Dockerfile) com comandos diferentes: os dois são atualizados juntos
       - name: Disparar deploy da API
@@ -50,7 +53,7 @@ jobs:
         env:
           DEPLOY_HOOK_URL: ${{ secrets.RENDER_API_DEPLOY_HOOK_URL }}
 
+      # Pulado quando não há worker separado: com RUN_WORKERS_IN_API a própria API consome as filas
       - name: Disparar deploy do worker
-        run: curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_URL"
-        env:
-          DEPLOY_HOOK_URL: ${{ secrets.RENDER_WORKER_DEPLOY_HOOK_URL }}
+        if: env.WORKER_DEPLOY_HOOK_URL != ''
+        run: curl --fail --silent --show-error -X POST "$WORKER_DEPLOY_HOOK_URL"
