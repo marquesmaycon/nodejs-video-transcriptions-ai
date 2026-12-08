@@ -36,6 +36,22 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Nenhum dos dois conecta no banco: comparam o schema (tables.ts) com os snapshots da pasta drizzle/.
+      # A URL só satisfaz a validação do drizzle.config.ts
+      - name: Migrations
+        env:
+          DATABASE_URL: postgresql://docker:docker@localhost:5432/video_transcriptions
+        run: |
+          # Conflitos entre migrations geradas em branches diferentes
+          npx drizzle-kit check
+          # Schema alterado sem `npm run db:generate`: o deploy não aplicaria nada e a API quebraria em produção
+          result=$(npx drizzle-kit generate --explain --output json)
+          if [ "$(echo "$result" | jq -r .status)" != "no_changes" ]; then
+            echo "::error::O schema tem mudanças sem migration. Rode 'npm run db:generate' e commite a pasta drizzle/."
+            echo "$result" | jq .
+            exit 1
+          fi
+
   test:
     name: Testes unitários e de integração
     runs-on: ubuntu-latest
