@@ -1,6 +1,11 @@
-import { defineConfig } from "drizzle-kit"
+import "dotenv/config"
 
-import { env } from "./src/env.ts"
+import { defineConfig } from "drizzle-kit"
+import { z } from "zod"
+
+// Só a URL do banco: o drizzle-kit não precisa (nem deve exigir) os segredos da aplicação,
+// o que permite rodar as migrations no CD apenas com DATABASE_URL
+const databaseUrl = z.url().parse(process.env.DATABASE_URL)
 
 export default defineConfig({
   dialect: "postgresql",
@@ -8,6 +13,6 @@ export default defineConfig({
   schema: "./src/modules/*/infrastructure/storage/tables.ts",
   out: "./drizzle",
   dbCredentials: {
-    url: env.DATABASE_URL
+    url: databaseUrl
   }
 })
