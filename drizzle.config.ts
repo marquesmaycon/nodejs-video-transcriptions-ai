@@ -1,3 +1,7 @@
+// Este arquivo fica fora do "include" do tsconfig (restrito a src/), então o editor o checa num projeto
+// inferido, que no TypeScript 7 não carrega nenhum @types por padrão: a referência traz os tipos do Node
+/// <reference types="node" />
+
 import "dotenv/config"
 
 import { defineConfig } from "drizzle-kit"
