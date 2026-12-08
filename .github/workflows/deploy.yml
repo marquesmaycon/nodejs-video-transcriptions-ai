@@ -1,0 +1,56 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # Permite repetir um deploy manualmente pela aba Actions
+  workflow_dispatch:
+
+# Deploys em fila, nunca em paralelo, e um deploy em andamento não é cancelado no meio das migrations
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: Migrations do banco
+    # Desligado até a variável de repositório DEPLOY_ENABLED ser "true": o projeto ainda não está publicado
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+
+      # Inclui as devDependencies: o drizzle-kit não vai para a imagem de produção
+      - run: npm ci --ignore-scripts
+
+      - name: Aplicar migrations
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+  deploy:
+    name: Deploy na Render
+    # Só publica a nova versão depois que o banco já está no schema que ela espera
+    needs: migrate
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      # API e worker usam a mesma imagem (Dockerfile) com comandos diferentes: os dois são atualizados juntos
+      - name: Disparar deploy da API
+        run: curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_URL"
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_API_DEPLOY_HOOK_URL }}
+
+      - name: Disparar deploy do worker
+        run: curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_URL"
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_WORKER_DEPLOY_HOOK_URL }}
