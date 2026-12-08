@@ -1,0 +1,21 @@
+# Gerados ou instalados dentro da imagem
+node_modules
+dist
+
+# Segredos: as variáveis vêm do ambiente da cloud (ex.: fly secrets set), nunca da imagem
+.env
+.env.*
+
+# Só servem ao desenvolvimento
+.git
+.github
+.husky
+.vscode
+.claude
+.agents
+test
+coverage
+*.log
+docker-compose.yml
+Dockerfile
+.dockerignore
