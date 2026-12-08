@@ -16,7 +16,10 @@ const envSchema = z.object({
   // Curta de propósito: a sessão é renovada pelo refresh token, sem reenviar as credenciais
   JWT_EXPIRES_IN: z.string().min(1).default("15m"),
   // Validade da sessão (refresh token), em dias: tempo máximo sem renovação antes de exigir novo sign-in
-  REFRESH_TOKEN_EXPIRES_IN_DAYS: z.coerce.number().int().positive().default(7)
+  REFRESH_TOKEN_EXPIRES_IN_DAYS: z.coerce.number().int().positive().default(7),
+  // Consome as filas no mesmo processo da API: deploy com um único serviço, sem o worker separado.
+  // `stringbool` e não `coerce.boolean`: este trataria o texto "false" como true
+  RUN_WORKERS_IN_API: z.stringbool().default(false)
 })
 
 export const env = envSchema.parse(process.env)
