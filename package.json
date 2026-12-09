@@ -1,5 +1,5 @@
 {
-  "name": "nodejs-video-transcriptions-ai",
+  "name": "video-intelligence-api",
   "version": "1.0.0",
   "scripts": {
     "dev": "node --conditions=development --watch src/server.ts",

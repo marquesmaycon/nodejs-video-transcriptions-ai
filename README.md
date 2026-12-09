@@ -1,4 +1,4 @@
-# Videos AI API
+# Video Intelligence API
 
 API REST em Node.js e TypeScript que cadastra vídeos por URL e usa IA (Google Gemini) para gerar a **transcrição literal com marcação de tempo** e os **capítulos** (título, resumo e início) de cada vídeo. A geração roda em background, numa fila consumida por um worker separado da API.
 
